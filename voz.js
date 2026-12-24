@@ -10,12 +10,17 @@ const lingua = (tag) => tag.toLowerCase().split(/[-_]/)[0].replace(/^lat$/, 'la'
 
 export const servePara = (voz, idioma) => lingua(voz.lang) === idioma.codigo;
 
+// O eSpeak do Linux repete cada voz em dezenas de timbres ("German+Adam"); fica só a original.
+export const semVariacoes = (vozes) => vozes.filter((v) => !/\S\+\S/.test(v.name));
+
+export const aoMudarVozes = (acao) => sintese()?.addEventListener?.('voiceschanged', acao);
+
 // O navegador pode demorar um pouco para entregar a lista.
 export async function todasVozes() {
   if (!sintese()) return [];
   for (let i = 0; i < 10; i++) {
     const vozes = sintese().getVoices();
-    if (vozes.length) return [...vozes];
+    if (vozes.length) return semVariacoes(vozes);
     await new Promise((ok) => setTimeout(ok, 150));
   }
   return [];

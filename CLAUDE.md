@@ -44,3 +44,4 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
   Ficam de fora termos aprendidos e termos sem tradução nem notas.
 - Áudio: lê frase por frase. Pausar é parar e recomeçar a frase (a pausa do navegador falha no Android).
   Nunca usa voz de outra língua sem o usuário escolher uma substituta. Voz e velocidade são locais.
+- Linux: Chromium/Vivaldi só enxergam as vozes do sistema se abertos com `--enable-speech-dispatcher`.

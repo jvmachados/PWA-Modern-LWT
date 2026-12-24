@@ -1,7 +1,7 @@
 import { el, campo, avisar, seguro } from './tela.js';
 import { estado, registrar, exportarBackup, importarBackup } from './deposito.js';
 import { listarIdiomas } from './estado.js';
-import { todasVozes, servePara, escolherVoz, vozPreferida, guardarVoz, exemploDe, falar } from './voz.js';
+import { todasVozes, aoMudarVozes, servePara, escolherVoz, vozPreferida, guardarVoz, exemploDe, falar } from './voz.js';
 import { enderecoValido } from './idiomas.js';
 
 const paraLinhas = (dicionarios) => dicionarios.map((d) => `${d.nome} | ${d.url}`).join('\n');
@@ -75,11 +75,23 @@ export function mostrarAjustes(tela, pasta) {
   });
   const vozesNaTela = el('section', { id: 'vozes' }, el('h2', {}, 'Vozes'),
     el('p', {}, 'Valem só para este aparelho. Teste cada uma: o Android pode listar vozes que não estão instaladas.'));
-  seguro(async () => {
+  const lista = el('div', {}, el('p', { className: 'vazio' }, 'Procurando vozes…'));
+  vozesNaTela.append(lista);
+  let achou = false;
+  const procurar = seguro(async () => {
+    if (achou) return;
     const vozes = await todasVozes();
-    if (!vozes.length) return vozesNaTela.append(el('p', {}, 'Este navegador não encontrou nenhuma voz no sistema.'));
-    vozesNaTela.append(...await Promise.all(listarIdiomas(estado).map((i) => escolhaDeVoz(i, vozes))));
-  })();
+    if (achou) return;
+    achou = vozes.length > 0;
+    if (achou) return lista.replaceChildren(...await Promise.all(listarIdiomas(estado).map((i) => escolhaDeVoz(i, vozes))));
+    lista.replaceChildren(el('p', {}, 'Este navegador não encontrou nenhuma voz no sistema.'));
+    if (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) {
+      lista.append(el('p', {}, 'No Linux, o navegador só usa as vozes instaladas se for aberto com a opção ',
+        el('code', {}, '--enable-speech-dispatcher'), '. Feche todas as janelas dele antes de abrir com ela.'));
+    }
+  });
+  aoMudarVozes(procurar); // as vozes podem chegar depois que a tela abriu
+  procurar();
   tela.append(el('h1', {}, 'Ajustes'),
     el('section', {}, el('h2', {}, 'Pasta'),
       el('p', {}, pasta.nome ? `Pasta atual: ${pasta.nome}` : 'Nenhuma pasta escolhida. Por enquanto, os dados estão só neste navegador.'),

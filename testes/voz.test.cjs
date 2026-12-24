@@ -7,11 +7,13 @@ const vozesFalsas = () => {
   window.ditas = [];
   window.segurar = false; // true: a fala começa e não termina
   const voz = (name, lang, localService = true) => ({ name, lang, localService, default: false, voiceURI: name });
-  const vozes = [voz('Anna', 'de_DE'), voz('Luca', 'it-IT'), voz('Muda', 'de-AT'), voz('Quebrada', 'fr-FR')];
+  const vozes = [voz('Anna', 'de_DE'), voz('Luca', 'it-IT'), voz('Muda', 'de-AT'), voz('Quebrada', 'fr-FR'), voz('German+Adam espeak-ng', 'de')];
   let atual = null;
+  let ouvinte;
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
   Object.defineProperty(window, 'speechSynthesis', { value: {
     getVoices: () => (window.semVozes ? [] : vozes),
+    addEventListener: (_, f) => { ouvinte = f; window.avisarVozes = () => ouvinte(); },
     speak(f) {
       atual = f;
       window.ditas.push({ texto: f.text, voz: f.voice.name, lang: f.lang, ritmo: f.rate });
@@ -108,11 +110,16 @@ test('voz listada mas não instalada gera aviso, com erro ou em silêncio', asyn
   await p.locator('#aviso', { hasText: 'a voz não respondeu' }).waitFor({ timeout: 11000 });
 });
 
-test('nenhuma voz no sistema', async (t) => {
+test('nenhuma voz no sistema, e vozes que chegam depois', async (t) => {
   const p = await aparelho(t, vozesFalsas);
   await p.evaluate(() => { window.semVozes = true; });
   await p.click('nav >> text=Ajustes');
-  await p.locator('#vozes', { hasText: 'não encontrou nenhuma voz' }).waitFor();
+  await p.locator('#vozes', { hasText: '--enable-speech-dispatcher' }).waitFor();
+  // As vozes chegaram atrasadas: a tela se atualiza sozinha e esconde as variações do eSpeak.
+  await p.evaluate(() => { window.semVozes = false; window.avisarVozes(); });
+  await p.locator('#voz-de').waitFor();
+  assert.equal(await p.locator('#voz-de option', { hasText: 'Adam' }).count(), 0);
+  assert.equal(await p.locator('#voz-de option', { hasText: 'Anna' }).count(), 1);
 });
 
 test('ouvir a frase no flashcard', async (t) => {
