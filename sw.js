@@ -1,5 +1,5 @@
 // Faz o app abrir sem internet: tenta a versão mais nova e, se não der, usa a cópia guardada.
-const CACHE = 'leitor-v5';
+const CACHE = 'leitor-v6';
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'app.js', 'ajustes.js', 'biblioteca.js', 'deposito.js',
   'estado.js', 'idiomas.js', 'leitor.js', 'memoria.js', 'palavras.js', 'pasta.js', 'repeticao.js', 'revisao.js', 'tela.js', 'tocador.js', 'voz.js',
   'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];

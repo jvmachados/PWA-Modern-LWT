@@ -11,8 +11,8 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 0. Teste da pasta: aprovado (Android e Linux, também no Vivaldi). O Android pede um toque para liberar a pasta ao reabrir.
 1. Biblioteca, leitor, níveis, combinação de alterações, backup: aprovada
 2. Flashcards: aprovada
-3. Áudio: pronta, aguardando aprovação
-4. Tradução
+3. Áudio: aprovada (no Linux, o usuário usa o Chrome para ouvir)
+4. Tradução colada: pronta, aguardando aprovação. Tradução por IA: adiada a pedido do usuário
 
 ## Onde fica cada coisa
 - `palavras.js` separa palavras e frases; `estado.js` combina alterações (ambos sem tela, fáceis de testar)
@@ -22,7 +22,8 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 - `biblioteca.js`, `leitor.js`, `revisao.js`, `ajustes.js` são as telas; `app.js` liga tudo; `idiomas.js` tem os padrões
 
 ## Dados na pasta
-- `textos/<idioma>/<titulo>-<id>.txt`: nunca regravado pelo app; editar cria outro arquivo
+- `textos/<idioma>/<titulo>-<id>.txt`: nunca regravado pelo app; editar cria outro arquivo.
+  A tradução é um arquivo ao lado, com final `.pt.txt`
 - `alteracoes/<aparelho>/<ano-mês>.jsonl`: uma alteração por linha, só com os campos que mudaram.
   Em cada campo vale o `quando` mais recente. Excluir é gravar `excluido: true`.
 
@@ -31,7 +32,7 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 - Só `pasta.js` acessa a pasta. Plano B se falhar no Android: APK com Capacitor.
 - Cada aparelho grava só nos próprios arquivos; as alterações são combinadas na leitura.
 - Erro de leitura nunca é tratado como arquivo vazio.
-- Chave de API só no navegador; nunca na pasta, no backup ou no código.
+- Sem IA e sem chave de API por enquanto. Se voltar: chave só no navegador; nunca na pasta, no backup ou no código.
 - Idiomas iniciais: alemão e latim; novos idiomas entram por configuração, não por código.
 - Interface em pt-BR. Aparelhos: Linux e Android, com Chrome.
 - Arquivo novo do app precisa entrar na lista de `sw.js`.
@@ -45,3 +46,4 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 - Áudio: lê frase por frase. Pausar é parar e recomeçar a frase (a pausa do navegador falha no Android).
   Nunca usa voz de outra língua sem o usuário escolher uma substituta. Voz e velocidade são locais.
 - Linux: Chromium/Vivaldi só enxergam as vozes do sistema se abertos com `--enable-speech-dispatcher`.
+- Alternar para a tradução mantém o ponto da leitura, parágrafo a parágrafo.

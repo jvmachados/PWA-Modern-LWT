@@ -1,5 +1,5 @@
 import { el, campo, avisar, seguro } from './tela.js';
-import { estado, conteudoDe, registrar } from './deposito.js';
+import { estado, conteudoDe, traducaoDe, registrar } from './deposito.js';
 import { textoDe, termoDe, idiomaDe, listarTermos, NIVEIS } from './estado.js';
 import { paragrafos, separar, fraseEm, termoSelecionado, acharExpressoes, semAcentos, trechosDeFala } from './palavras.js';
 import { enderecoValido, linkDe } from './idiomas.js';
@@ -27,12 +27,45 @@ export async function mostrarLeitor(tela, id) {
   const painel = el('aside', { id: 'painel', hidden: true, 'aria-label': 'Termo' });
   const trechos = blocos.flatMap((b) => trechosDeFala(b.texto, idioma)
     .map(([ini, fim]) => ({ bloco: b, ini, fim, texto: b.texto.slice(ini, fim).replace(/\s+/g, ' ') })));
+  const traducao = texto.traducao ? await traducaoDe(texto) : '';
+  const traduzidos = paragrafos(traducao ?? '').map((p) => el('p', {}, p));
+  const traduzido = el('article', { id: 'traducao', lang: 'pt-BR', hidden: true }, ...(traducao === null
+    ? [el('p', {}, 'A tradução ainda não chegou pela sincronização. Tente de novo daqui a pouco.')] : traduzidos));
+  const alternar = el('button', { id: 'alternar', type: 'button', hidden: !texto.traducao }, 'Ver tradução');
+  alternar.onclick = seguro(async () => {
+    const [de, para] = corpo.hidden ? [traduzidos, blocos.map((b) => b.no)] : [blocos.map((b) => b.no), traduzidos];
+    const teto = () => document.querySelector('header').getBoundingClientRect().bottom;
+    const noTopo = scrollY < 40;
+    // Guarda em que parágrafo, e em que altura dele, você está.
+    const achado = de.findIndex((no) => no.getBoundingClientRect().bottom > teto());
+    const i = achado < 0 ? de.length - 1 : achado;
+    const lugar = de[i]?.getBoundingClientRect();
+    const altura = lugar ? Math.max(0, (teto() - lugar.top) / lugar.height) : 0;
+    if (traduzido.hidden) {
+      await salvarAberto();
+      fechar();
+      tocador.fechar();
+      calar();
+      getSelection().removeAllRanges();
+    }
+    corpo.hidden = !corpo.hidden;
+    traduzido.hidden = !corpo.hidden;
+    ouvir.hidden = corpo.hidden;
+    alternar.textContent = corpo.hidden ? 'Ver original' : 'Ver tradução';
+    const igual = de.length === para.length || de.length < 2;
+    const alvo = para[Math.min(para.length - 1, igual ? i : Math.round(i * (para.length - 1) / (de.length - 1)))];
+    if (noTopo || !alvo) return scrollTo(0, 0);
+    const novo = alvo.getBoundingClientRect();
+    scrollBy(0, novo.top + altura * novo.height - teto() + (altura ? 0 : -8));
+  });
   const ouvir = el('button', { id: 'ouvir', type: 'button', className: 'discreto', onclick: () => {
     const topo = document.querySelector('header').getBoundingClientRect().bottom;
     const visivel = blocos.find((b) => b.no.getBoundingClientRect().bottom > topo + 20);
     tocador.tocar(Math.max(0, trechos.findIndex((t) => t.bloco === visivel)));
   } }, 'Ouvir');
-  tela.append(el('div', { className: 'topo' }, el('h1', {}, texto.titulo), ouvir), corpo, marcar, painel);
+  tela.append(el('div', { className: 'topo' }, el('h1', {}, texto.titulo), ouvir),
+    !texto.traducao && el('p', {}, el('a', { href: `#/editar/${id}/traducao` }, 'Adicionar tradução')),
+    corpo, traduzido, alternar, marcar, painel);
 
   // Destaca a frase lida sem mexer nas cores das palavras.
   const tocador = criarTocador(trechos, idioma, (trecho, parado) => {
@@ -246,6 +279,7 @@ export async function mostrarLeitor(tela, id) {
   const guardarPosicao = () => {
     clearTimeout(relogio);
     relogio = setTimeout(() => {
+      if (corpo.hidden) return; // só a posição no original é lembrada
       const i = blocos.findIndex((b) => b.no.getBoundingClientRect().bottom > cabecalho);
       guardar(`posicao-${id}`, Math.max(i, 0));
     }, 400);

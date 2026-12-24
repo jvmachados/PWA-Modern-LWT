@@ -1,7 +1,7 @@
 import { el, campo, avisar, seguro } from './tela.js';
-import { estado, salvarTexto, registrar, conteudoDe } from './deposito.js';
+import { estado, salvarTexto, registrar, conteudoDe, traducaoDe } from './deposito.js';
 import { listarTextos, listarIdiomas, textoDe } from './estado.js';
-import { limparTexto } from './palavras.js';
+import { limparTexto, paragrafos } from './palavras.js';
 import { lembrar, guardar } from './memoria.js';
 
 export function mostrarBiblioteca(tela) {
@@ -28,7 +28,7 @@ async function lerTxt(arquivo) {
   catch { return new TextDecoder('windows-1252').decode(bytes); }
 }
 
-export async function mostrarEdicao(tela, id) {
+export async function mostrarEdicao(tela, id, parte) {
   const texto = id && textoDe(estado, id);
   if (id && !texto) return tela.append(el('p', {}, 'Este texto não existe mais.'));
   const original = texto ? await conteudoDe(texto) : '';
@@ -38,6 +38,24 @@ export async function mostrarEdicao(tela, id) {
     el('option', { value: i.id, selected: i.id === preferido }, i.nome)));
   const titulo = el('input', { id: 'titulo', required: true, value: texto?.titulo ?? '', autocomplete: 'off' });
   const conteudo = el('textarea', { id: 'conteudo', required: true, rows: 14, value: original });
+  const jaTraduzido = texto ? await traducaoDe(texto) : null;
+  const faltaChegar = !!texto?.traducao && jaTraduzido === null;
+  const traducao = el('textarea', { id: 'colar-traducao', rows: 10, lang: 'pt-BR', value: jaTraduzido ?? '', disabled: faltaChegar });
+  const txtTraducao = el('input', { id: 'txt-traducao', type: 'file', accept: '.txt,text/plain', disabled: faltaChegar });
+  txtTraducao.onchange = seguro(async () => {
+    if (!txtTraducao.files[0]) return;
+    traducao.value = limparTexto(await lerTxt(txtTraducao.files[0]));
+    comparar();
+  });
+  const contagem = el('p', { id: 'contagem', className: 'vazio' });
+  const comparar = () => {
+    const [a, b] = [paragrafos(conteudo.value).length, paragrafos(traducao.value).length];
+    contagem.textContent = faltaChegar ? 'A tradução deste texto ainda não chegou pela sincronização.'
+      : !b ? 'Separe os parágrafos com uma linha em branco, como no original.'
+        : a === b ? `Os dois têm ${a} ${a === 1 ? 'parágrafo' : 'parágrafos'}: ao alternar, você continua no mesmo ponto.`
+          : `O original tem ${a} e a tradução tem ${b} parágrafos: ao alternar, o ponto será aproximado.`;
+  };
+  conteudo.oninput = traducao.oninput = comparar;
   const importar = el('input', { id: 'txt', type: 'file', accept: '.txt,text/plain', multiple: true });
 
   importar.onchange = seguro(async () => {
@@ -45,6 +63,7 @@ export async function mostrarEdicao(tela, id) {
     if (arquivos.length === 1) {
       conteudo.value = limparTexto(await lerTxt(arquivos[0]));
       titulo.value ||= arquivos[0].name.replace(/\.txt$/i, '');
+      comparar();
       return;
     }
     let importados = 0;
@@ -64,6 +83,9 @@ export async function mostrarEdicao(tela, id) {
     !id && campo('Importar .txt (vários de uma vez, se quiser)', importar),
     campo('Título', titulo),
     campo('Texto', conteudo),
+    el('details', { open: !!texto?.traducao || parte === 'traducao' }, el('summary', {}, 'Tradução (opcional)'),
+      campo('Importar .txt da tradução', txtTraducao),
+      campo('Ou cole a tradução aqui', traducao), contagem),
     el('div', { className: 'acoes' }, el('button', {}, 'Salvar'), el('a', { href: '#/' }, 'Cancelar'),
       id && el('button', { type: 'button', className: 'perigo', onclick: seguro(async () => {
         if (!confirm(`Excluir "${texto.titulo}" da biblioteca? Os termos marcados continuam salvos.`)) return;
@@ -77,10 +99,13 @@ export async function mostrarEdicao(tela, id) {
     const botao = formulario.querySelector('button');
     botao.disabled = true;
     try {
-      const novo = await salvarTexto({ id, titulo: titulo.value.trim(), idioma: idioma.value, conteudo: limpo });
+      const novo = await salvarTexto({ id, titulo: titulo.value.trim(), idioma: idioma.value, conteudo: limpo,
+        traducao: faltaChegar ? undefined : limparTexto(traducao.value) });
       await guardar('ultimo-idioma', idioma.value);
       location.hash = `#/texto/${novo}`;
     } finally { botao.disabled = false; }
   });
+  comparar();
   tela.append(el('h1', {}, id ? 'Editar texto' : 'Adicionar texto'), formulario);
+  if (parte === 'traducao') traducao.focus();
 }

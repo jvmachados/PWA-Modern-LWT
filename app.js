@@ -19,7 +19,7 @@ const mostrar = seguro(async () => {
   await aberta?.fechar();
   calar();
   aberta = null;
-  const [, nome, id] = location.hash.split('/');
+  const [, nome, id, parte] = location.hash.split('/');
   const nova = el('main', { id: 'tela' });
   document.getElementById('tela').replaceWith(nova);
   scrollTo(0, 0);
@@ -27,7 +27,7 @@ const mostrar = seguro(async () => {
     const aberto = await (nome === 'texto' ? mostrarLeitor : mostrarRevisao)(nova, id);
     if (minha === vez) aberta = aberto; else await aberto?.fechar();
   } else if (nome === 'novo') await mostrarEdicao(nova);
-  else if (nome === 'editar') await mostrarEdicao(nova, id);
+  else if (nome === 'editar') await mostrarEdicao(nova, id, parte);
   else if (nome === 'ajustes') mostrarAjustes(nova, { nome: raiz?.name, suportado: disco.suportado(), escolher });
   else mostrarBiblioteca(nova);
 });

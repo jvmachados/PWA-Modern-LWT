@@ -52,15 +52,24 @@ export async function registrar(alvo, campos) {
 const apelido = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'texto';
 
+async function criarArquivo(idioma, titulo, final, conteudo) {
+  const caminho = `textos/${apelido(estado.idiomas.get(idioma).campos.nome)}/${apelido(titulo)}-${novoId(6)}${final}`;
+  await mudarArquivo(caminho, () => ({ conteudo, pendente: true }));
+  return caminho;
+}
+
 // Sem id, cria um texto; com id, grava só o que mudou.
-export async function salvarTexto({ id, titulo, idioma, conteudo }) {
+// traducao: undefined deixa como está; vazia remove.
+export async function salvarTexto({ id, titulo, idioma, conteudo, traducao }) {
   const atual = id ? estado.textos.get(id).campos : {};
   const campos = {};
   if (titulo !== atual.titulo) campos.titulo = titulo;
   if (idioma !== atual.idioma) campos.idioma = idioma;
   if (!id || conteudo !== await conteudoDe(atual)) {
-    campos.arquivo = `textos/${apelido(estado.idiomas.get(idioma).campos.nome)}/${apelido(titulo)}-${novoId(6)}.txt`;
-    await mudarArquivo(campos.arquivo, () => ({ conteudo, pendente: true }));
+    campos.arquivo = await criarArquivo(idioma, titulo, '.txt', conteudo);
+  }
+  if (traducao !== undefined && traducao !== (await traducaoDe(atual) ?? '')) {
+    campos.traducao = traducao ? await criarArquivo(idioma, titulo, '.pt.txt', traducao) : null;
   }
   const texto = id ?? novoId(12);
   if (Object.keys(campos).length) await registrar({ tipo: 'texto', texto }, campos);
@@ -69,6 +78,7 @@ export async function salvarTexto({ id, titulo, idioma, conteudo }) {
 
 // null: o registro já chegou, mas o arquivo do texto ainda não.
 export const conteudoDe = async (texto) => (await todosArquivos()).get(texto.arquivo)?.conteudo ?? null;
+export const traducaoDe = async (texto) => (await todosArquivos()).get(texto.traducao)?.conteudo ?? null;
 
 // Troca dados com a pasta. Devolve true se chegou algo novo de fora.
 export const sincronizar = (raiz) => navigator.locks.request('leitor-pasta', async () => {
@@ -137,7 +147,7 @@ export async function importarBackup(json) {
     if (typeof conteudo !== 'string') continue;
     if (ehAlteracao(caminho)) {
       for (const e of linhasValidas(conteudo)) if (!conhecidos.has(e.id)) novos.set(e.id, e);
-    } else if (/^textos\/[\w-]+\/[\w-]+\.txt$/.test(caminho) && !locais.has(caminho)) {
+    } else if (/^textos\/[\w-]+\/[\w-]+(\.pt)?\.txt$/.test(caminho) && !locais.has(caminho)) {
       await mudarArquivo(caminho, () => ({ conteudo, pendente: true }));
     }
   }
