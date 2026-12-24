@@ -10,13 +10,15 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 ## Etapas
 0. Teste da pasta: aprovado (Android e Linux, também no Vivaldi). O Android pede um toque para liberar a pasta ao reabrir.
 1. Biblioteca, leitor, níveis, combinação de alterações, backup: aprovada
-2. Flashcards: pronta, aguardando aprovação
-3. Áudio · 4. Tradução
+2. Flashcards: aprovada
+3. Áudio: pronta, aguardando aprovação
+4. Tradução
 
 ## Onde fica cada coisa
 - `palavras.js` separa palavras e frases; `estado.js` combina alterações (ambos sem tela, fáceis de testar)
 - `deposito.js` registra alterações, sincroniza e faz backup; `memoria.js` é a cópia no navegador
 - `repeticao.js` calcula quando cada termo volta (também sem tela)
+- `voz.js` fala com as vozes do sistema; `tocador.js` é a barra de leitura do texto
 - `biblioteca.js`, `leitor.js`, `revisao.js`, `ajustes.js` são as telas; `app.js` liga tudo; `idiomas.js` tem os padrões
 
 ## Dados na pasta
@@ -40,3 +42,5 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 - Flashcards: cada resposta é uma alteração `revisao`; o prazo é recalculado de todas elas, nunca gravado.
   Repetir no mesmo dia não aumenta o prazo. A nota não muda o nível; só o usuário muda.
   Ficam de fora termos aprendidos e termos sem tradução nem notas.
+- Áudio: lê frase por frase. Pausar é parar e recomeçar a frase (a pausa do navegador falha no Android).
+  Nunca usa voz de outra língua sem o usuário escolher uma substituta. Voz e velocidade são locais.

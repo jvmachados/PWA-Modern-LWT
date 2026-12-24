@@ -6,6 +6,7 @@ import { mostrarBiblioteca, mostrarEdicao } from './biblioteca.js';
 import { mostrarLeitor } from './leitor.js';
 import { mostrarRevisao } from './revisao.js';
 import { mostrarAjustes } from './ajustes.js';
+import { calar } from './voz.js';
 import { el, avisar, seguro } from './tela.js';
 
 const botaoPasta = document.getElementById('pasta');
@@ -16,6 +17,7 @@ let vez = 0;
 const mostrar = seguro(async () => {
   const minha = ++vez;
   await aberta?.fechar();
+  calar();
   aberta = null;
   const [, nome, id] = location.hash.split('/');
   const nova = el('main', { id: 'tela' });

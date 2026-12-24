@@ -1,8 +1,9 @@
-import { el, campo, seguro } from './tela.js';
+import { el, campo, avisar, seguro } from './tela.js';
 import { estado, registrar } from './deposito.js';
 import { listarIdiomas, idiomaDe, itensParaRevisar, NIVEIS } from './estado.js';
 import { NOTAS, responder, prazo, montarFila } from './repeticao.js';
-import { destacar } from './palavras.js';
+import { falar, calar } from './voz.js';
+import { destacar, trechosDeFala } from './palavras.js';
 import { lembrar, guardar } from './memoria.js';
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -64,6 +65,7 @@ export async function mostrarRevisao(tela, id) {
           for (const b of notas.children) b.disabled = true; // evita contar um toque duplo
           try {
             await registrar({ tipo: 'revisao', idioma: id, termo: termo.chave, nota, hora: Date.now() });
+            calar();
             anterior = termo.chave;
             proximo();
           } finally { for (const b of notas.children) b.disabled = false; }
@@ -88,13 +90,19 @@ export async function mostrarRevisao(tela, id) {
       mostrar.hidden = true;
       notas.children[2].focus({ preventScroll: true });
     };
+    const texto = frase ?? termo.escrito;
+    const ouvir = el('button', { type: 'button', className: 'discreto', onclick: async () => {
+      try { await falar(trechosDeFala(texto, idioma).map(([a, b]) => texto.slice(a, b)), idioma); }
+      catch (e) { avisar(e.message, true); }
+    } }, 'Ouvir');
     tela.replaceChildren(
       el('p', { className: 'topo vazio' }, el('span', {}, idioma.nome), el('span', {}, plural(faltam, 'restante', 'restantes'))),
       el('article', { className: 'cartao' },
         el('h1', { lang: idioma.codigo }, termo.escrito),
         trecho ? el('p', { className: 'frase', lang: idioma.codigo }, frase.slice(0, trecho[0]),
           el('mark', {}, frase.slice(...trecho)), frase.slice(trecho[1]))
-          : frase ? el('p', { className: 'frase', lang: idioma.codigo }, frase) : ''),
+          : frase ? el('p', { className: 'frase', lang: idioma.codigo }, frase) : '',
+        ouvir),
       mostrar, resposta);
     mostrar.focus({ preventScroll: true });
   }
@@ -107,6 +115,6 @@ export async function mostrarRevisao(tela, id) {
   proximo();
   return {
     atualizar() { if (!naTela) proximo(); }, // não troca o cartão enquanto você pensa
-    async fechar() { document.removeEventListener('keydown', aoTeclar); },
+    async fechar() { calar(); document.removeEventListener('keydown', aoTeclar); },
   };
 }

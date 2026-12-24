@@ -1,6 +1,7 @@
 import { el, campo, avisar, seguro } from './tela.js';
 import { estado, registrar, exportarBackup, importarBackup } from './deposito.js';
 import { listarIdiomas } from './estado.js';
+import { todasVozes, servePara, escolherVoz, vozPreferida, guardarVoz, exemploDe, falar } from './voz.js';
 import { enderecoValido } from './idiomas.js';
 
 const paraLinhas = (dicionarios) => dicionarios.map((d) => `${d.nome} | ${d.url}`).join('\n');
@@ -42,6 +43,28 @@ function formularioIdioma(idioma) {
   return el('details', {}, el('summary', {}, idioma?.nome ?? 'Adicionar outro idioma'), formulario);
 }
 
+async function escolhaDeVoz(idioma, vozes) {
+  const nomear = (v) => el('option', { value: v.voiceURI }, `${v.name} (${v.lang})${v.localService ? '' : ', pela internet'}`);
+  const doIdioma = vozes.filter((v) => servePara(v, idioma));
+  const outras = vozes.filter((v) => !servePara(v, idioma)).sort((a, b) => a.lang.localeCompare(b.lang));
+  const preferida = await vozPreferida(idioma);
+  const lista = el('select', { id: `voz-${idioma.id}` },
+    el('option', { value: '' }, doIdioma.length ? 'Automática' : 'Nenhuma'),
+    ...(doIdioma.length ? [el('optgroup', { label: idioma.nome }, ...doIdioma.map(nomear))] : []),
+    ...(outras.length ? [el('optgroup', { label: 'Substitutas (outra língua)' }, ...outras.map(nomear))] : []));
+  lista.value = vozes.some((v) => v.voiceURI === preferida) ? preferida : '';
+  const testar = el('button', { type: 'button', className: 'discreto', onclick: async () => {
+    try { await falar([exemploDe(idioma)], idioma); } catch (e) { avisar(e.message, true); }
+  } }, 'Testar voz');
+  const conferir = () => { testar.disabled = !escolherVoz(vozes, idioma, lista.value); };
+  lista.onchange = seguro(async () => { await guardarVoz(idioma, lista.value); conferir(); });
+  conferir();
+  return el('div', { className: 'voz' }, campo(idioma.nome, lista),
+    !doIdioma.length && el('p', { className: 'vazio' }, `Este aparelho não tem voz para ${idioma.nome}. ${idioma.codigo === 'la'
+      ? 'Uma voz italiana costuma ser a substituta mais próxima da pronúncia eclesiástica.' : 'Você pode instalar uma no sistema ou escolher uma substituta.'}`),
+    testar);
+}
+
 export function mostrarAjustes(tela, pasta) {
   const importar = el('input', { id: 'backup', type: 'file', accept: '.json,application/json' });
   importar.onchange = seguro(async () => {
@@ -50,6 +73,13 @@ export function mostrarAjustes(tela, pasta) {
     avisar(total ? `Backup importado: ${total} alterações recuperadas.` : 'Tudo deste backup já estava aqui.');
     dispatchEvent(new Event('redesenhar'));
   });
+  const vozesNaTela = el('section', { id: 'vozes' }, el('h2', {}, 'Vozes'),
+    el('p', {}, 'Valem só para este aparelho. Teste cada uma: o Android pode listar vozes que não estão instaladas.'));
+  seguro(async () => {
+    const vozes = await todasVozes();
+    if (!vozes.length) return vozesNaTela.append(el('p', {}, 'Este navegador não encontrou nenhuma voz no sistema.'));
+    vozesNaTela.append(...await Promise.all(listarIdiomas(estado).map((i) => escolhaDeVoz(i, vozes))));
+  })();
   tela.append(el('h1', {}, 'Ajustes'),
     el('section', {}, el('h2', {}, 'Pasta'),
       el('p', {}, pasta.nome ? `Pasta atual: ${pasta.nome}` : 'Nenhuma pasta escolhida. Por enquanto, os dados estão só neste navegador.'),
@@ -57,6 +87,7 @@ export function mostrarAjustes(tela, pasta) {
         ? el('button', { onclick: pasta.escolher }, pasta.nome ? 'Trocar de pasta' : 'Escolher pasta')
         : el('p', {}, 'Este navegador não permite escolher pastas. Use Chrome ou Vivaldi.')),
     el('section', {}, el('h2', {}, 'Idiomas'), ...listarIdiomas(estado).map(formularioIdioma), formularioIdioma()),
+    vozesNaTela,
     el('section', {}, el('h2', {}, 'Backup'),
       el('p', {}, 'O backup reúne textos, termos e ajustes em um só arquivo. Importar soma ao que já existe, sem apagar nada.'),
       el('button', { id: 'exportar', onclick: seguro(async () => {

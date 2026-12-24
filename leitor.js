@@ -1,8 +1,10 @@
 import { el, campo, avisar, seguro } from './tela.js';
 import { estado, conteudoDe, registrar } from './deposito.js';
 import { textoDe, termoDe, idiomaDe, listarTermos, NIVEIS } from './estado.js';
-import { paragrafos, separar, fraseEm, termoSelecionado, acharExpressoes, semAcentos } from './palavras.js';
+import { paragrafos, separar, fraseEm, termoSelecionado, acharExpressoes, semAcentos, trechosDeFala } from './palavras.js';
 import { enderecoValido, linkDe } from './idiomas.js';
+import { falar, calar } from './voz.js';
+import { criarTocador } from './tocador.js';
 import { lembrar, guardar } from './memoria.js';
 
 const nivelDe = (idioma, chave) => termoDe(estado, idioma.id, chave)?.nivel ?? 0;
@@ -23,7 +25,37 @@ export async function mostrarLeitor(tela, id) {
   blocos.forEach((b, i) => { b.no.dataset.bloco = i; });
   const marcar = el('button', { id: 'marcar', hidden: true }, 'Marcar seleção');
   const painel = el('aside', { id: 'painel', hidden: true, 'aria-label': 'Termo' });
-  tela.append(el('h1', {}, texto.titulo), corpo, marcar, painel);
+  const trechos = blocos.flatMap((b) => trechosDeFala(b.texto, idioma)
+    .map(([ini, fim]) => ({ bloco: b, ini, fim, texto: b.texto.slice(ini, fim).replace(/\s+/g, ' ') })));
+  const ouvir = el('button', { id: 'ouvir', type: 'button', className: 'discreto', onclick: () => {
+    const topo = document.querySelector('header').getBoundingClientRect().bottom;
+    const visivel = blocos.find((b) => b.no.getBoundingClientRect().bottom > topo + 20);
+    tocador.tocar(Math.max(0, trechos.findIndex((t) => t.bloco === visivel)));
+  } }, 'Ouvir');
+  tela.append(el('div', { className: 'topo' }, el('h1', {}, texto.titulo), ouvir), corpo, marcar, painel);
+
+  // Destaca a frase lida sem mexer nas cores das palavras.
+  const tocador = criarTocador(trechos, idioma, (trecho, parado) => {
+    if (!window.Highlight) return;
+    CSS.highlights.delete('falando');
+    if (!trecho) return;
+    const alcance = document.createRange();
+    const nos = document.createTreeWalker(trecho.bloco.no, NodeFilter.SHOW_TEXT);
+    let conta = 0;
+    let comecou = false;
+    while (nos.nextNode()) {
+      const no = nos.currentNode;
+      if (!comecou && trecho.ini < conta + no.length) { alcance.setStart(no, trecho.ini - conta); comecou = true; }
+      if (trecho.fim <= conta + no.length) { alcance.setEnd(no, trecho.fim - conta); break; }
+      conta += no.length;
+    }
+    CSS.highlights.set('falando', new Highlight(alcance));
+    if (parado) return;
+    const { top, bottom } = alcance.getBoundingClientRect();
+    const teto = document.querySelector('header').getBoundingClientRect().bottom;
+    const chao = painel.hidden || innerWidth >= 1024 ? innerHeight : painel.getBoundingClientRect().top;
+    if (top < teto || bottom > chao) scrollBy({ top: top - teto - 24, behavior: 'smooth' });
+  });
 
   let expressoesAtuais = null;
   let salvarAberto = async () => {};
@@ -62,9 +94,11 @@ export async function mostrarLeitor(tela, id) {
       for (const no of b.no.querySelectorAll('.palavra')) no.dataset.nivel = nivelDe(idioma, b.palavras[no.dataset.i].chave);
       for (const no of b.no.querySelectorAll('.expressao')) no.dataset.nivel = nivelDe(idioma, no.dataset.chave);
     }
+    tocador.remarcar();
   }
 
   async function abrirPainel(termo, bloco, expressao) {
+    tocador.pausar(); // olhar uma palavra interrompe a leitura; "Continuar" retoma
     await salvarAberto();
     const frase = fraseEm(bloco.texto, idioma, termo.ini, termo.fim);
     const salvo = termoDe(estado, idioma.id, termo.chave);
@@ -130,7 +164,14 @@ export async function mostrarLeitor(tela, id) {
         el('button', { type: 'button', className: 'discreto', onclick: seguro(async () => { await salvarAberto(); fechar(); }) }, 'Fechar')),
       ...(expressao ? [el('button', { type: 'button', className: 'discreto', onclick: seguro(() => abrirPainel(expressao, bloco)) },
         `Ver a expressão "${expressao.texto}"`)] : []),
-      dicionarios, niveis,
+      dicionarios,
+      el('div', { className: 'sons' },
+        el('button', { type: 'button', className: 'discreto', onclick: seguro(() => falarSo([termo.texto])) }, 'Ouvir termo'),
+        el('button', { type: 'button', className: 'discreto', onclick: seguro(() => falarSo(
+          trechosDeFala(frase, idioma).map(([a, b]) => frase.slice(a, b)))) }, 'Ouvir frase'),
+        el('button', { type: 'button', className: 'discreto', onclick: () => tocador.tocar(
+          trechos.findIndex((t) => t.bloco === bloco && t.fim > termo.ini)) }, 'Ler daqui')),
+      niveis,
       campo('Tradução', entradas.traducao),
       campo('Forma de dicionário (opcional)', entradas.forma),
       campo('Notas', entradas.notas),
@@ -146,6 +187,11 @@ export async function mostrarLeitor(tela, id) {
     document.body.classList.remove('com-painel');
     salvarAberto = async () => {};
   }
+
+  const falarSo = async (partes) => {
+    tocador.pausar();
+    try { await falar(partes, idioma); } catch (e) { avisar(e.message, true); }
+  };
 
   corpo.onclick = seguro(async (e) => {
     const no = e.target.closest('.palavra');
@@ -215,6 +261,8 @@ export async function mostrarLeitor(tela, id) {
   return {
     atualizar,
     async fechar() {
+      tocador.fechar();
+      calar();
       clearTimeout(relogio);
       removeEventListener('scroll', guardarPosicao);
       document.removeEventListener('selectionchange', aoSelecionar);

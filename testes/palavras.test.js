@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { separar, frases, fraseEm, paragrafos, limparTexto, chaveDe, termoSelecionado, acharExpressoes } from '../palavras.js';
+import { separar, frases, fraseEm, paragrafos, limparTexto, chaveDe, termoSelecionado, acharExpressoes, trechosDeFala } from '../palavras.js';
 import { IDIOMAS, linkDe, enderecoValido } from '../idiomas.js';
 
 const { de, la } = IDIOMAS;
@@ -69,4 +69,12 @@ test('links de dicionário', () => {
   assert.equal(linkDe('https://x.org/{termo}', 'schön & gut'), 'https://x.org/sch%C3%B6n%20%26%20gut');
   assert.equal(enderecoValido('javascript:alert({termo})'), false);
   for (const i of [de, la]) for (const d of i.dicionarios) assert.ok(enderecoValido(d.url));
+});
+test('trechos de fala: curtos, sem perder nem repetir palavras', () => {
+  const longa = `${'Longissima oratio sine fine, '.repeat(20)}finis. Brevis.\n* * *`;
+  const partes = trechosDeFala(longa, la).map(([a, b]) => longa.slice(a, b));
+  assert.ok(partes.every((x) => x.length <= 180));
+  assert.deepEqual(partes.flatMap((x) => textos(x, la)), textos(longa, la));
+  assert.equal(trechosDeFala('* * *', la).length, 0);
+  assert.equal(trechosDeFala('x'.repeat(500), la).length, 3);
 });

@@ -125,3 +125,23 @@ export function destacar(frase, termo, idioma) {
   const pedaco = termo.escrito ? frase.indexOf(termo.escrito) : -1;
   return pedaco < 0 ? null : [pedaco, pedaco + termo.escrito.length];
 }
+
+const FALA = 180; // falas longas demais travam algumas vozes do Chrome
+
+// Divide o parágrafo em trechos para a leitura em voz alta: frases, e pedaços das muito longas.
+export function trechosDeFala(paragrafo, idioma) {
+  const trechos = [];
+  for (let [ini, fim] of frases(paragrafo, idioma)) {
+    while (fim - ini > FALA) {
+      const janela = paragrafo.slice(ini, ini + FALA);
+      const pausa = Math.max(...[', ', '; ', ': ', ',\n', ';\n', ':\n'].map((p) => janela.lastIndexOf(p)));
+      let corte = pausa > FALA / 3 ? pausa + 1 : Math.max(janela.lastIndexOf(' '), janela.lastIndexOf('\n'));
+      if (corte <= 0) corte = FALA;
+      trechos.push([ini, ini + corte]);
+      ini += corte;
+      while (ini < fim && /\s/.test(paragrafo[ini])) ini++;
+    }
+    if (fim > ini) trechos.push([ini, fim]);
+  }
+  return trechos.filter(([a, b]) => /[\p{L}\p{N}]/u.test(paragrafo.slice(a, b)));
+}
