@@ -1,0 +1,112 @@
+import { el, campo, seguro } from './tela.js';
+import { estado, registrar } from './deposito.js';
+import { listarIdiomas, idiomaDe, itensParaRevisar, NIVEIS } from './estado.js';
+import { NOTAS, responder, prazo, montarFila } from './repeticao.js';
+import { destacar } from './palavras.js';
+import { lembrar, guardar } from './memoria.js';
+
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+export async function mostrarRevisao(tela, id) {
+  let novosPorDia = await lembrar('novos-por-dia') ?? 20;
+  const filaDe = (idioma) => montarFila(itensParaRevisar(estado, idioma), Date.now(), novosPorDia);
+
+  function resumo() {
+    const linhas = listarIdiomas(estado).map((idioma) => ({ idioma, fila: filaDe(idioma.id) }))
+      .filter(({ idioma }) => itensParaRevisar(estado, idioma.id).length);
+    const limite = el('input', { id: 'novos', type: 'number', min: 0, max: 200, value: novosPorDia, inputMode: 'numeric' });
+    limite.onchange = seguro(async () => {
+      novosPorDia = Math.min(200, Math.max(0, Math.floor(Number(limite.value)) || 0));
+      await guardar('novos-por-dia', novosPorDia);
+      resumo();
+    });
+    tela.replaceChildren(el('h1', {}, 'Revisar'),
+      ...linhas.map(({ idioma, fila }) => {
+        const total = fila.vencidos.length + fila.novos.length + fila.errados.length;
+        return el('section', {}, el('h2', {}, idioma.nome),
+          el('p', {}, total
+            ? `${plural(fila.vencidos.length + fila.errados.length, 'termo para rever', 'termos para rever')} e ${plural(fila.novos.length, 'novo', 'novos')}.`
+            : 'Nada para revisar agora.'),
+          fila.semTraducao > 0 && el('p', { className: 'vazio' },
+            `${plural(fila.semTraducao, 'termo ficou', 'termos ficaram')} de fora por não ter tradução nem notas.`),
+          total > 0 && el('a', { className: 'botao', href: `#/revisar/${idioma.id}` }, 'Começar'));
+      }),
+      ...(linhas.length ? [campo('Termos novos por dia, em cada idioma', limite)]
+        : [el('p', { className: 'vazio' }, 'Marque palavras nos textos e escreva a tradução: elas aparecem aqui.')]));
+  }
+
+  if (!id) { resumo(); return { atualizar: resumo, async fechar() {} }; }
+
+  const idioma = idiomaDe(estado, id);
+  let naTela = false;
+  let anterior = null;
+
+  // A fila é recalculada a cada cartão; assim, o que foi revisado no outro aparelho sai dela.
+  function proximo() {
+    const fila = filaDe(id);
+    const espera = [...fila.vencidos, ...fila.novos, ...fila.errados];
+    const item = espera.find((i) => i.termo.chave !== anterior) ?? espera[0];
+    naTela = !!item;
+    if (item) return mostrarCartao(item, espera.length);
+    tela.replaceChildren(el('h1', {}, 'Pronto por agora'),
+      el('p', {}, `Você terminou as revisões de ${idioma.nome}.`),
+      el('a', { className: 'botao', href: '#/revisar' }, 'Voltar'));
+  }
+
+  function mostrarCartao({ termo, cartao }, faltam) {
+    const frase = termo.contexto?.frase;
+    const trecho = frase && destacar(frase, termo, idioma);
+    const resposta = el('div', { id: 'resposta', hidden: true });
+    const mostrar = el('button', { id: 'mostrar', className: 'largo' }, 'Mostrar resposta');
+    const notas = el('div', { className: 'notas', role: 'group', 'aria-label': 'Como foi?' },
+      ...[1, 2, 3, 4].map((nota) => {
+        const botao = el('button', { type: 'button', onclick: seguro(async () => {
+          for (const b of notas.children) b.disabled = true; // evita contar um toque duplo
+          try {
+            await registrar({ tipo: 'revisao', idioma: id, termo: termo.chave, nota, hora: Date.now() });
+            anterior = termo.chave;
+            proximo();
+          } finally { for (const b of notas.children) b.disabled = false; }
+        }) }, NOTAS[nota], el('small', {}, prazo(responder(cartao, nota, Date.now()))));
+        botao.dataset.nota = nota;
+        return botao;
+      }));
+    const nivel = el('select', { id: 'nivel' }, ...NIVEIS.slice(1).map((nome, i) =>
+      el('option', { value: i + 1, selected: termo.nivel === i + 1 }, nome)));
+    nivel.onchange = seguro(() => registrar({ tipo: 'termo', idioma: id, termo: termo.chave }, { nivel: Number(nivel.value) }));
+
+    const origem = estado.textos.get(termo.contexto?.texto)?.campos;
+    resposta.append(
+      termo.traducao && el('p', { className: 'traducao' }, termo.traducao),
+      termo.forma ? el('p', { lang: idioma.codigo }, termo.forma) : '',
+      termo.notas ? el('p', { className: 'anotacao' }, termo.notas) : '',
+      origem ? el('p', { className: 'vazio' }, 'De: ', origem.excluido ? origem.titulo
+        : el('a', { href: `#/texto/${termo.contexto.texto}` }, origem.titulo)) : '',
+      notas, campo('Nível no texto', nivel));
+    mostrar.onclick = () => {
+      resposta.hidden = false;
+      mostrar.hidden = true;
+      notas.children[2].focus({ preventScroll: true });
+    };
+    tela.replaceChildren(
+      el('p', { className: 'topo vazio' }, el('span', {}, idioma.nome), el('span', {}, plural(faltam, 'restante', 'restantes'))),
+      el('article', { className: 'cartao' },
+        el('h1', { lang: idioma.codigo }, termo.escrito),
+        trecho ? el('p', { className: 'frase', lang: idioma.codigo }, frase.slice(0, trecho[0]),
+          el('mark', {}, frase.slice(...trecho)), frase.slice(trecho[1]))
+          : frase ? el('p', { className: 'frase', lang: idioma.codigo }, frase) : ''),
+      mostrar, resposta);
+    mostrar.focus({ preventScroll: true });
+  }
+
+  const aoTeclar = (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.target.closest('select, input, textarea')) return;
+    if (/^[1-4]$/.test(e.key) && tela.querySelector('#resposta:not([hidden])')) tela.querySelector(`[data-nota="${e.key}"]`).click();
+  };
+  document.addEventListener('keydown', aoTeclar);
+  proximo();
+  return {
+    atualizar() { if (!naTela) proximo(); }, // não troca o cartão enquanto você pensa
+    async fechar() { document.removeEventListener('keydown', aoTeclar); },
+  };
+}

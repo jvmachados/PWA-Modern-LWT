@@ -114,3 +114,14 @@ export function acharExpressoes(palavras, chaves) {
   }
   return achadas;
 }
+
+// Onde está o termo dentro da frase guardada: [ini, fim], ou null se não achar.
+export function destacar(frase, termo, idioma) {
+  const palavras = separar(frase, idioma);
+  const uma = palavras.find((p) => p.chave === termo.chave);
+  if (uma) return [uma.ini, uma.fim];
+  const [varias] = acharExpressoes(palavras, [termo.chave]);
+  if (varias) return [palavras[varias.de].ini, palavras[varias.ate].fim];
+  const pedaco = termo.escrito ? frase.indexOf(termo.escrito) : -1;
+  return pedaco < 0 ? null : [pedaco, pedaco + termo.escrito.length];
+}

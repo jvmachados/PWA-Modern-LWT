@@ -4,25 +4,26 @@ import { lembrar, guardar } from './memoria.js';
 import { iniciar, sincronizar } from './deposito.js';
 import { mostrarBiblioteca, mostrarEdicao } from './biblioteca.js';
 import { mostrarLeitor } from './leitor.js';
+import { mostrarRevisao } from './revisao.js';
 import { mostrarAjustes } from './ajustes.js';
 import { el, avisar, seguro } from './tela.js';
 
 const botaoPasta = document.getElementById('pasta');
 let raiz = null;
-let leitor = null;
+let aberta = null; // tela atual, se ela precisar saber de mudanças
 let vez = 0;
 
 const mostrar = seguro(async () => {
   const minha = ++vez;
-  await leitor?.fechar();
-  leitor = null;
+  await aberta?.fechar();
+  aberta = null;
   const [, nome, id] = location.hash.split('/');
   const nova = el('main', { id: 'tela' });
   document.getElementById('tela').replaceWith(nova);
   scrollTo(0, 0);
-  if (nome === 'texto') {
-    const aberto = await mostrarLeitor(nova, id);
-    if (minha === vez) leitor = aberto; else await aberto?.fechar();
+  if (nome === 'texto' || nome === 'revisar') {
+    const aberto = await (nome === 'texto' ? mostrarLeitor : mostrarRevisao)(nova, id);
+    if (minha === vez) aberta = aberto; else await aberto?.fechar();
   } else if (nome === 'novo') await mostrarEdicao(nova);
   else if (nome === 'editar') await mostrarEdicao(nova, id);
   else if (nome === 'ajustes') mostrarAjustes(nova, { nome: raiz?.name, suportado: disco.suportado(), escolher });
@@ -50,7 +51,7 @@ async function trocar() {
       const novidade = await sincronizar(raiz);
       situacao('Pasta em dia', 'ok');
       if (novidade) {
-        if (leitor) leitor.atualizar();
+        if (aberta) aberta.atualizar();
         else if (!location.hash || location.hash === '#/' || /texto/.test(location.hash)) await mostrar();
       }
     } while (repetir);

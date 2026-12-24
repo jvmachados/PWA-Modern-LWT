@@ -9,13 +9,15 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 
 ## Etapas
 0. Teste da pasta: aprovado (Android e Linux, também no Vivaldi). O Android pede um toque para liberar a pasta ao reabrir.
-1. Biblioteca, leitor, níveis, combinação de alterações, backup: pronta, aguardando aprovação
-2. Flashcards · 3. Áudio · 4. Tradução
+1. Biblioteca, leitor, níveis, combinação de alterações, backup: aprovada
+2. Flashcards: pronta, aguardando aprovação
+3. Áudio · 4. Tradução
 
 ## Onde fica cada coisa
 - `palavras.js` separa palavras e frases; `estado.js` combina alterações (ambos sem tela, fáceis de testar)
 - `deposito.js` registra alterações, sincroniza e faz backup; `memoria.js` é a cópia no navegador
-- `biblioteca.js`, `leitor.js`, `ajustes.js` são as telas; `app.js` liga tudo; `idiomas.js` tem os padrões
+- `repeticao.js` calcula quando cada termo volta (também sem tela)
+- `biblioteca.js`, `leitor.js`, `revisao.js`, `ajustes.js` são as telas; `app.js` liga tudo; `idiomas.js` tem os padrões
 
 ## Dados na pasta
 - `textos/<idioma>/<titulo>-<id>.txt`: nunca regravado pelo app; editar cria outro arquivo
@@ -35,3 +37,6 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 - Importar backup soma; eventos de outros aparelhos entram no arquivo deste aparelho.
 - Alemão: maiúscula não distingue termos; trema e ß distinguem. Latim: acentos, mácrons e æ/œ não distinguem; u/v sim.
 - Olivetti e outros dicionários abrem em nova aba; usam a forma de dicionário, se preenchida.
+- Flashcards: cada resposta é uma alteração `revisao`; o prazo é recalculado de todas elas, nunca gravado.
+  Repetir no mesmo dia não aumenta o prazo. A nota não muda o nível; só o usuário muda.
+  Ficam de fora termos aprendidos e termos sem tradução nem notas.

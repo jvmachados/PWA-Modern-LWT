@@ -74,3 +74,22 @@ summary { padding: .7rem 0; cursor: pointer; }
   .com-painel main { padding-bottom: 6rem; margin-right: max(24rem, calc(50vw - 21rem)); }
   .com-painel .palavra { scroll-margin-bottom: 1rem; }
 }
+
+section > .botao, main > .botao { display: inline-block; }
+.cartao { padding: 1rem 0; }
+.cartao h1 { font: 600 2rem/1.25 Georgia, 'Noto Serif', serif; }
+.frase { font: 1.25rem/1.7 Georgia, 'Noto Serif', serif; }
+.frase mark { background: var(--n3); color: inherit; border-radius: .2em; padding: .05em .1em; }
+.largo { width: 100%; }
+.traducao { font-size: 1.3rem; font-weight: 600; }
+.anotacao { white-space: pre-line; }
+.notas { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: 1.25rem 0; }
+.notas button { padding: .5rem .2rem; color: var(--texto); border-color: transparent; }
+.notas small { display: block; font-size: .8rem; }
+.notas [data-nota="1"] { background: var(--n1); } .notas [data-nota="2"] { background: var(--n2); }
+.notas [data-nota="3"] { background: var(--n4); } .notas [data-nota="4"] { background: var(--n0); }
+@media (max-width: 30rem) {
+  header { padding: .4rem .75rem; column-gap: .5rem; }
+  nav { gap: .9rem; }
+  #pasta { padding: .3rem .5rem; font-size: .85rem; }
+}
