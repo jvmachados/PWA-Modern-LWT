@@ -1,0 +1,68 @@
+import { el, campo, avisar, seguro } from './tela.js';
+import { estado, registrar, exportarBackup, importarBackup } from './deposito.js';
+import { listarIdiomas } from './estado.js';
+import { enderecoValido } from './idiomas.js';
+
+const paraLinhas = (dicionarios) => dicionarios.map((d) => `${d.nome} | ${d.url}`).join('\n');
+
+function lerDicionarios(linhas) {
+  return linhas.split('\n').map((l) => l.trim()).filter(Boolean).map((linha) => {
+    const corte = linha.indexOf('|');
+    const nome = linha.slice(0, corte).trim();
+    const url = linha.slice(corte + 1).trim();
+    if (corte < 1 || !nome || !enderecoValido(url)) throw new Error(`Confira esta linha: "${linha}". O formato é Nome | https://site/{termo}`);
+    return { nome, url };
+  });
+}
+
+function formularioIdioma(idioma) {
+  const nome = el('input', { value: idioma?.nome ?? '', required: true });
+  const codigo = el('input', { value: idioma?.codigo ?? '', required: true, pattern: '[a-z]{2,3}', placeholder: 'fr', autocapitalize: 'off', disabled: !!idioma });
+  const dicionarios = el('textarea', { rows: 4, value: paraLinhas(idioma?.dicionarios ?? []), spellcheck: false });
+  const acentos = el('input', { type: 'checkbox', checked: idioma?.ignorarAcentos ?? false });
+  const apostrofo = el('input', { type: 'checkbox', checked: idioma?.apostrofoSepara ?? false });
+  const formulario = el('form', {},
+    campo('Nome', nome),
+    campo('Código do idioma (fr = francês, it = italiano, en = inglês)', codigo),
+    campo('Dicionários, um por linha: Nome | endereço com {termo}', dicionarios),
+    el('label', { className: 'opcao' }, acentos, 'Ignorar acentos ao reconhecer palavras (amō = amo)'),
+    el('label', { className: 'opcao' }, apostrofo, "Apóstrofo separa palavras (l'homme = l' + homme)"),
+    el('button', {}, idioma ? 'Salvar idioma' : 'Adicionar idioma'));
+  formulario.onsubmit = seguro(async (e) => {
+    e.preventDefault();
+    const id = idioma?.id ?? codigo.value;
+    if (!idioma && estado.idiomas.has(id)) return avisar('Já existe um idioma com esse código.', true);
+    const novos = { nome: nome.value.trim(), codigo: codigo.value, dicionarios: lerDicionarios(dicionarios.value),
+      ignorarAcentos: acentos.checked, apostrofoSepara: apostrofo.checked };
+    const mudou = Object.fromEntries(Object.entries(novos).filter(([c, v]) => JSON.stringify(v) !== JSON.stringify(idioma?.[c])));
+    if (Object.keys(mudou).length) await registrar({ tipo: 'idioma', idioma: id }, mudou);
+    avisar('Idioma salvo.');
+    dispatchEvent(new Event('redesenhar'));
+  });
+  return el('details', {}, el('summary', {}, idioma?.nome ?? 'Adicionar outro idioma'), formulario);
+}
+
+export function mostrarAjustes(tela, pasta) {
+  const importar = el('input', { id: 'backup', type: 'file', accept: '.json,application/json' });
+  importar.onchange = seguro(async () => {
+    if (!importar.files[0]) return;
+    const total = await importarBackup(await importar.files[0].text());
+    avisar(total ? `Backup importado: ${total} alterações recuperadas.` : 'Tudo deste backup já estava aqui.');
+    dispatchEvent(new Event('redesenhar'));
+  });
+  tela.append(el('h1', {}, 'Ajustes'),
+    el('section', {}, el('h2', {}, 'Pasta'),
+      el('p', {}, pasta.nome ? `Pasta atual: ${pasta.nome}` : 'Nenhuma pasta escolhida. Por enquanto, os dados estão só neste navegador.'),
+      pasta.suportado
+        ? el('button', { onclick: pasta.escolher }, pasta.nome ? 'Trocar de pasta' : 'Escolher pasta')
+        : el('p', {}, 'Este navegador não permite escolher pastas. Use Chrome ou Vivaldi.')),
+    el('section', {}, el('h2', {}, 'Idiomas'), ...listarIdiomas(estado).map(formularioIdioma), formularioIdioma()),
+    el('section', {}, el('h2', {}, 'Backup'),
+      el('p', {}, 'O backup reúne textos, termos e ajustes em um só arquivo. Importar soma ao que já existe, sem apagar nada.'),
+      el('button', { id: 'exportar', onclick: seguro(async () => {
+        const url = URL.createObjectURL(new Blob([await exportarBackup()], { type: 'application/json' }));
+        el('a', { href: url, download: `leitor-backup-${new Date().toISOString().slice(0, 10)}.json` }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }) }, 'Exportar backup'),
+      campo('Importar backup', importar)));
+}

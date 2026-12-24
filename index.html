@@ -4,44 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4e5f">
-<title>Leitor – teste da pasta</title>
+<title>Leitor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<main>
-  <h1>Teste da pasta</h1>
-  <p id="situacao" role="status">Carregando…</p>
-
-  <section>
-    <h2>1. Pasta</h2>
-    <p>Pasta atual: <strong id="nome-pasta">nenhuma</strong></p>
-    <button id="permitir" hidden>Permitir acesso</button>
-    <button id="escolher">Escolher pasta</button>
-  </section>
-
-  <section>
-    <h2>2. Gravar</h2>
-    <label for="texto">Uma frase qualquer</label>
-    <input id="texto" value="Grüße! Gallia est omnis dīvīsa" autocomplete="off">
-    <button id="gravar" disabled>Gravar na pasta</button>
-  </section>
-
-  <section>
-    <h2>3. Ler</h2>
-    <p>Feche o app por completo, abra de novo e veja se a frase aparece aqui.</p>
-    <button id="ler" disabled>Ler a pasta de novo</button>
-    <div id="arquivos"></div>
-  </section>
-
-  <section>
-    <h2>Relatório</h2>
-    <p>Se algo falhar, copie este texto e me envie.</p>
-    <pre id="relatorio"></pre>
-    <button id="copiar">Copiar relatório</button>
-  </section>
-</main>
+<header>
+  <nav><a href="#/">Biblioteca</a><a href="#/ajustes">Ajustes</a></nav>
+  <button id="pasta">Abrindo…</button>
+</header>
+<div id="aviso" role="status" hidden></div>
+<main id="tela"></main>
 <script type="module" src="app.js"></script>
 </body>
 </html>

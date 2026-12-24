@@ -7,35 +7,46 @@ export const escolher = () =>
   window.showDirectoryPicker({ id: 'leitor', mode: 'readwrite', startIn: 'documents' });
 
 // Respostas possíveis: 'granted' (liberado), 'prompt' (precisa perguntar), 'denied' (negado).
-export const permissao = (pasta) => pasta.queryPermission({ mode: 'readwrite' });
-export const pedirPermissao = (pasta) => pasta.requestPermission({ mode: 'readwrite' });
+export const permissao = (raiz) => raiz.queryPermission({ mode: 'readwrite' });
+export const pedirPermissao = (raiz) => raiz.requestPermission({ mode: 'readwrite' });
 
-// Devolve null só quando o arquivo não existe. Qualquer outro erro sobe,
-// para nunca confundir "não consegui ler" com "está vazio" e apagar dados.
-export async function ler(pasta, nome) {
-  try {
-    const arquivo = await (await pasta.getFileHandle(nome)).getFile();
-    return await arquivo.text();
-  } catch (erro) {
-    if (erro.name === 'NotFoundError') return null;
-    throw erro;
-  }
+async function arquivoEm(raiz, caminho, criar) {
+  const partes = caminho.split('/');
+  const nome = partes.pop();
+  let pasta = raiz;
+  for (const parte of partes) pasta = await pasta.getDirectoryHandle(parte, { create: criar });
+  return pasta.getFileHandle(nome, { create: criar });
 }
 
-export async function gravar(pasta, nome, conteudo) {
-  const arquivo = await pasta.getFileHandle(nome, { create: true });
-  const escrita = await arquivo.createWritable();
+const assinar = (arquivo) => `${arquivo.size}:${arquivo.lastModified}`;
+
+// Erros sobem: "não consegui ler" nunca é confundido com "está vazio".
+export async function ler(raiz, caminho) {
+  const arquivo = await (await arquivoEm(raiz, caminho, false)).getFile();
+  return { conteudo: await arquivo.text(), assinatura: assinar(arquivo) };
+}
+
+export async function gravar(raiz, caminho, conteudo) {
+  const escrita = await (await arquivoEm(raiz, caminho, true)).createWritable();
   await escrita.write(conteudo);
   await escrita.close();
-  if (await ler(pasta, nome) !== conteudo) {
-    throw new Error(`O arquivo ${nome} foi gravado, mas a leitura não confere.`);
-  }
+  const lido = await ler(raiz, caminho);
+  if (lido.conteudo !== conteudo) throw new Error(`O arquivo ${caminho} foi gravado, mas a leitura não confere.`);
+  return lido.assinatura;
 }
 
-export async function listar(pasta) {
-  const nomes = [];
-  for await (const [nome, item] of pasta.entries()) {
-    if (item.kind === 'file') nomes.push(nome);
+// Lista os arquivos do app: caminho → assinatura (tamanho e data), para reler só o que mudou.
+export async function listar(raiz) {
+  const achados = new Map();
+  const percorrer = async (pasta, prefixo) => {
+    for await (const [nome, item] of pasta.entries()) {
+      const caminho = prefixo + nome;
+      if (item.kind === 'directory') await percorrer(item, `${caminho}/`);
+      else if (/^(alteracoes\/.*\.jsonl|textos\/.*\.txt)$/.test(caminho)) achados.set(caminho, assinar(await item.getFile()));
+    }
+  };
+  for (const nome of ['alteracoes', 'textos']) {
+    await percorrer(await raiz.getDirectoryHandle(nome, { create: true }), `${nome}/`);
   }
-  return nomes.sort();
+  return achados;
 }

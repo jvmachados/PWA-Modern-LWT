@@ -1,0 +1,226 @@
+import { el, campo, avisar, seguro } from './tela.js';
+import { estado, conteudoDe, registrar } from './deposito.js';
+import { textoDe, termoDe, idiomaDe, listarTermos, NIVEIS } from './estado.js';
+import { paragrafos, separar, fraseEm, termoSelecionado, acharExpressoes, semAcentos } from './palavras.js';
+import { enderecoValido, linkDe } from './idiomas.js';
+import { lembrar, guardar } from './memoria.js';
+
+const nivelDe = (idioma, chave) => termoDe(estado, idioma.id, chave)?.nivel ?? 0;
+
+// Devolve { atualizar, fechar } para o app avisar quando os dados mudam ou a tela troca.
+export async function mostrarLeitor(tela, id) {
+  const texto = textoDe(estado, id);
+  if (!texto) { tela.append(el('p', {}, 'Este texto não existe mais.')); return null; }
+  const conteudo = await conteudoDe(texto);
+  if (conteudo === null) {
+    tela.append(el('h1', {}, texto.titulo),
+      el('p', {}, 'O arquivo deste texto ainda não chegou pela sincronização. Tente de novo daqui a pouco.'));
+    return null;
+  }
+  const idioma = idiomaDe(estado, texto.idioma);
+  const blocos = paragrafos(conteudo).map((p) => ({ texto: p, palavras: separar(p, idioma), no: el('p') }));
+  const corpo = el('article', { id: 'texto', lang: idioma.codigo }, ...blocos.map((b) => b.no));
+  blocos.forEach((b, i) => { b.no.dataset.bloco = i; });
+  const marcar = el('button', { id: 'marcar', hidden: true }, 'Marcar seleção');
+  const painel = el('aside', { id: 'painel', hidden: true, 'aria-label': 'Termo' });
+  tela.append(el('h1', {}, texto.titulo), corpo, marcar, painel);
+
+  let expressoesAtuais = null;
+  let salvarAberto = async () => {};
+
+  function desenhar(bloco) {
+    const expressoes = acharExpressoes(bloco.palavras, expressoesAtuais);
+    const partes = [];
+    let fim = 0;
+    let grupo = null;
+    bloco.palavras.forEach((p, i) => {
+      const espaco = bloco.texto.slice(fim, p.ini);
+      (grupo ?? { push: (x) => partes.push(x) }).push(espaco);
+      const aqui = expressoes.find((x) => x.de === i);
+      if (aqui) grupo = Object.assign([], { info: aqui });
+      const no = el('span', { className: 'palavra' }, p.texto);
+      no.dataset.i = i;
+      (grupo ?? partes).push(no);
+      if (grupo?.info.ate === i) {
+        const caixa = el('span', { className: 'expressao' }, ...grupo);
+        caixa.dataset.chave = grupo.info.chave;
+        partes.push(caixa);
+        grupo = null;
+      }
+      fim = p.fim;
+    });
+    bloco.no.replaceChildren(...partes, bloco.texto.slice(fim));
+  }
+
+  function atualizar() {
+    const expressoes = listarTermos(estado, idioma.id).map((t) => t.chave).filter((c) => c.includes(' ')).sort();
+    if (expressoes.join('\n') !== expressoesAtuais?.join('\n')) {
+      expressoesAtuais = expressoes;
+      blocos.forEach(desenhar);
+    }
+    for (const b of blocos) {
+      for (const no of b.no.querySelectorAll('.palavra')) no.dataset.nivel = nivelDe(idioma, b.palavras[no.dataset.i].chave);
+      for (const no of b.no.querySelectorAll('.expressao')) no.dataset.nivel = nivelDe(idioma, no.dataset.chave);
+    }
+  }
+
+  async function abrirPainel(termo, bloco, expressao) {
+    await salvarAberto();
+    const frase = fraseEm(bloco.texto, idioma, termo.ini, termo.fim);
+    const salvo = termoDe(estado, idioma.id, termo.chave);
+    const alvo = { tipo: 'termo', idioma: idioma.id, termo: termo.chave };
+    const entradas = {
+      traducao: el('input', { value: salvo?.traducao ?? '', autocomplete: 'off', lang: 'pt-BR' }),
+      forma: el('input', { value: salvo?.forma ?? '', autocomplete: 'off', autocapitalize: 'off', lang: idioma.codigo }),
+      notas: el('textarea', { value: salvo?.notas ?? '', rows: 2 }),
+    };
+    // Só vai para o registro o que você mudou aqui; assim não desfaz uma edição do outro aparelho.
+    const base = Object.fromEntries(Object.entries(entradas).map(([n, e]) => [n, e.value]));
+
+    const gravar = async (extra = {}) => {
+      const campos = { ...extra };
+      for (const [nome, e] of Object.entries(entradas)) if (e.value !== base[nome]) campos[nome] = e.value;
+      if (!Object.keys(campos).length) return;
+      if (!termoDe(estado, idioma.id, termo.chave)) {
+        Object.assign(campos, { nivel: 1, ...campos, escrito: termo.texto, contexto: { frase, texto: id }, excluido: false });
+        for (const [nome, e] of Object.entries(entradas)) campos[nome] = e.value;
+      }
+      for (const [nome, e] of Object.entries(entradas)) base[nome] = e.value;
+      await registrar(alvo, campos);
+      atualizar();
+      preencher();
+    };
+    salvarAberto = gravar;
+
+    const niveis = el('div', { className: 'niveis', role: 'group', 'aria-label': 'Nível' },
+      ...NIVEIS.slice(1).map((nome, i) => {
+        const botao = el('button', { type: 'button', onclick: seguro(() => gravar({ nivel: i + 1 })) }, nome);
+        botao.dataset.nivel = i + 1;
+        return botao;
+      }));
+    const dicionarios = el('div', { className: 'dicionarios' });
+    const contexto = el('div', { className: 'contexto' });
+    const remover = el('button', { type: 'button', className: 'discreto', onclick: seguro(async () => {
+      salvarAberto = async () => {};
+      await registrar(alvo, { excluido: true });
+      atualizar();
+      fechar();
+    }) }, 'Remover marcação');
+
+    function preencher() {
+      const atual = termoDe(estado, idioma.id, termo.chave);
+      for (const b of niveis.children) b.setAttribute('aria-pressed', String(Number(b.dataset.nivel) === atual?.nivel));
+      remover.hidden = !atual;
+      const procurar = entradas.forma.value.trim() || termo.texto;
+      dicionarios.replaceChildren(...(idioma.dicionarios ?? []).filter((d) => enderecoValido(d.url)).map((d) =>
+        el('a', { href: linkDe(d.url, idioma.ignorarAcentos ? semAcentos(procurar) : procurar), target: '_blank', rel: 'noopener noreferrer' }, d.nome)));
+      contexto.replaceChildren();
+      if (atual?.contexto) {
+        const origem = estado.textos.get(atual.contexto.texto)?.campos.titulo ?? 'texto desconhecido';
+        contexto.append(el('q', { lang: idioma.codigo }, atual.contexto.frase), el('small', {}, `Guardada de: ${origem}`));
+        if (atual.contexto.frase !== frase) contexto.append(el('button', { type: 'button', className: 'discreto',
+          onclick: seguro(() => gravar({ contexto: { frase, texto: id } })) }, 'Trocar pela frase daqui'));
+      }
+    }
+    entradas.forma.oninput = preencher;
+    for (const e of Object.values(entradas)) e.onchange = seguro(() => gravar());
+
+    painel.replaceChildren(
+      el('div', { className: 'topo' }, el('h2', { lang: idioma.codigo }, termo.texto),
+        el('button', { type: 'button', className: 'discreto', onclick: seguro(async () => { await salvarAberto(); fechar(); }) }, 'Fechar')),
+      ...(expressao ? [el('button', { type: 'button', className: 'discreto', onclick: seguro(() => abrirPainel(expressao, bloco)) },
+        `Ver a expressão "${expressao.texto}"`)] : []),
+      dicionarios, niveis,
+      campo('Tradução', entradas.traducao),
+      campo('Forma de dicionário (opcional)', entradas.forma),
+      campo('Notas', entradas.notas),
+      contexto, remover);
+    preencher();
+    painel.hidden = false;
+    document.body.classList.add('com-painel');
+    painel.scrollTop = 0;
+  }
+
+  function fechar() {
+    painel.hidden = true;
+    document.body.classList.remove('com-painel');
+    salvarAberto = async () => {};
+  }
+
+  corpo.onclick = seguro(async (e) => {
+    const no = e.target.closest('.palavra');
+    if (!no || !getSelection().isCollapsed) return;
+    const bloco = blocos[no.closest('[data-bloco]').dataset.bloco];
+    const palavra = bloco.palavras[no.dataset.i];
+    const caixa = no.closest('.expressao');
+    let expressao;
+    if (caixa) {
+      const nos = caixa.querySelectorAll('.palavra');
+      const de = bloco.palavras[nos[0].dataset.i];
+      const ate = bloco.palavras[nos[nos.length - 1].dataset.i];
+      expressao = termoSelecionado(bloco.texto, bloco.palavras, idioma, de.ini, ate.fim);
+    }
+    await abrirPainel(palavra, bloco, expressao);
+    no.scrollIntoView({ block: 'nearest' });
+  });
+
+  // A seleção é lida assim que muda, porque tocar no botão pode desfazê-la.
+  let selecionado = null;
+  const aoSelecionar = () => {
+    const selecao = getSelection();
+    const trecho = selecao.rangeCount && !selecao.isCollapsed ? selecao.getRangeAt(0) : null;
+    const no = trecho && corpo.contains(trecho.startContainer)
+      && (trecho.startContainer.closest?.('[data-bloco]') ?? trecho.startContainer.parentElement.closest('[data-bloco]'));
+    if (!no) { setTimeout(() => { if (getSelection().isCollapsed) marcar.hidden = true; }, 300); return; }
+    const antes = document.createRange();
+    antes.setStart(no, 0);
+    antes.setEnd(trecho.startContainer, trecho.startOffset);
+    const dentro = trecho.cloneRange();
+    if (!no.contains(trecho.endContainer)) dentro.setEnd(no, no.childNodes.length);
+    const ini = antes.toString().length;
+    const bloco = blocos[no.dataset.bloco];
+    const termo = termoSelecionado(bloco.texto, bloco.palavras, idioma, ini, ini + dentro.toString().length);
+    selecionado = termo && { termo, bloco };
+    marcar.hidden = !termo;
+  };
+  document.addEventListener('selectionchange', aoSelecionar);
+  marcar.onmousedown = (e) => e.preventDefault();
+  marcar.onclick = seguro(async () => {
+    if (!selecionado) return;
+    const { termo, bloco } = selecionado;
+    if (termo.chave.split(' ').length > 12) return avisar('Selecione no máximo 12 palavras.', true);
+    getSelection().removeAllRanges();
+    marcar.hidden = true;
+    await abrirPainel(termo, bloco);
+  });
+
+  // Lembra o parágrafo em que você parou, só neste aparelho.
+  const cabecalho = document.querySelector('header').offsetHeight;
+  let relogio;
+  const guardarPosicao = () => {
+    clearTimeout(relogio);
+    relogio = setTimeout(() => {
+      const i = blocos.findIndex((b) => b.no.getBoundingClientRect().bottom > cabecalho);
+      guardar(`posicao-${id}`, Math.max(i, 0));
+    }, 400);
+  };
+  atualizar();
+  const posicao = await lembrar(`posicao-${id}`);
+  if (posicao) blocos[posicao]?.no.scrollIntoView();
+  addEventListener('scroll', guardarPosicao, { passive: true });
+
+  const aoEsconder = () => { if (document.hidden) salvarAberto(); };
+  document.addEventListener('visibilitychange', aoEsconder);
+
+  return {
+    atualizar,
+    async fechar() {
+      clearTimeout(relogio);
+      removeEventListener('scroll', guardarPosicao);
+      document.removeEventListener('selectionchange', aoSelecionar);
+      document.removeEventListener('visibilitychange', aoEsconder);
+      await salvarAberto();
+      fechar();
+    },
+  };
+}

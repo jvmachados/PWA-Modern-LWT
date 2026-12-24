@@ -1,24 +1,31 @@
 // Faz o app abrir sem internet: tenta a versão mais nova e, se não der, usa a cópia guardada.
-const CACHE = 'leitor-v1';
-const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'app.js', 'pasta.js', 'memoria.js',
+const CACHE = 'leitor-v2';
+const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'app.js', 'ajustes.js', 'biblioteca.js', 'deposito.js',
+  'estado.js', 'idiomas.js', 'leitor.js', 'memoria.js', 'palavras.js', 'pasta.js', 'tela.js',
   'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)));
 });
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const nome of await caches.keys()) if (nome.startsWith('leitor-') && nome !== CACHE) await caches.delete(nome);
+  await self.clients.claim();
+})()));
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    const guardada = await cache.match(e.request, { ignoreSearch: true });
+    // Com internet ruim, não espera mais que 3 segundos se já houver cópia.
+    const sinal = guardada ? AbortSignal.timeout(3000) : undefined;
     try {
-      const resposta = await fetch(e.request, { cache: 'no-cache' });
+      const resposta = await fetch(e.request, { cache: 'no-cache', signal: sinal });
       if (resposta.ok) await cache.put(e.request, resposta.clone());
       return resposta;
     } catch {
-      return await cache.match(e.request, { ignoreSearch: true }) ?? Response.error();
+      return guardada ?? Response.error();
     }
   })());
 });

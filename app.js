@@ -1,122 +1,90 @@
+// Liga tudo: troca de telas e sincronização com a pasta.
 import * as disco from './pasta.js';
 import { lembrar, guardar } from './memoria.js';
+import { iniciar, sincronizar } from './deposito.js';
+import { mostrarBiblioteca, mostrarEdicao } from './biblioteca.js';
+import { mostrarLeitor } from './leitor.js';
+import { mostrarAjustes } from './ajustes.js';
+import { el, avisar, seguro } from './tela.js';
 
-const $ = (id) => document.getElementById(id);
-const abertura = crypto.randomUUID().slice(0, 8); // muda a cada vez que o app abre
-const registro = [];
-let pasta = null;
-let aparelho = '';
+const botaoPasta = document.getElementById('pasta');
+let raiz = null;
+let leitor = null;
+let vez = 0;
 
-function anotar(texto) {
-  registro.push(`${new Date().toLocaleTimeString('pt-BR')} ${texto}`);
-  $('relatorio').textContent = registro.join('\n');
+const mostrar = seguro(async () => {
+  const minha = ++vez;
+  await leitor?.fechar();
+  leitor = null;
+  const [, nome, id] = location.hash.split('/');
+  const nova = el('main', { id: 'tela' });
+  document.getElementById('tela').replaceWith(nova);
+  scrollTo(0, 0);
+  if (nome === 'texto') {
+    const aberto = await mostrarLeitor(nova, id);
+    if (minha === vez) leitor = aberto; else await aberto?.fechar();
+  } else if (nome === 'novo') await mostrarEdicao(nova);
+  else if (nome === 'editar') await mostrarEdicao(nova, id);
+  else if (nome === 'ajustes') mostrarAjustes(nova, { nome: raiz?.name, suportado: disco.suportado(), escolher });
+  else mostrarBiblioteca(nova);
+});
+
+function situacao(texto, tipo) {
+  botaoPasta.textContent = texto;
+  botaoPasta.dataset.tipo = tipo;
 }
 
-function situacao(texto, tipo = '') {
-  $('situacao').textContent = texto;
-  $('situacao').className = tipo;
-  anotar(texto);
-}
-
-// Executa a ação de um botão e mostra qualquer erro na tela.
-const tentar = (nome, acao) => async () => {
+// Uma troca por vez; pedidos feitos durante uma troca geram só mais uma no final.
+let ocupado = false;
+let repetir = false;
+async function trocar() {
+  if (!disco.suportado()) return situacao('Só neste navegador', 'atencao');
+  if (!raiz) return situacao('Escolher pasta', 'atencao');
+  if (ocupado) { repetir = true; return; }
+  ocupado = true;
   try {
-    await acao();
-  } catch (erro) {
-    if (erro.name === 'AbortError') situacao('Escolha de pasta cancelada ou recusada pelo navegador.');
-    else situacao(`Erro ao ${nome}: ${erro.name}: ${erro.message}`, 'erro');
-  }
-};
-
-function liberar(sim) {
-  $('gravar').disabled = !sim;
-  $('ler').disabled = !sim;
-  $('permitir').hidden = sim || !pasta;
+    do {
+      repetir = false;
+      if (await disco.permissao(raiz) !== 'granted') { situacao('Permitir acesso à pasta', 'atencao'); break; }
+      situacao('Atualizando…', '');
+      const novidade = await sincronizar(raiz);
+      situacao('Pasta em dia', 'ok');
+      if (novidade) {
+        if (leitor) leitor.atualizar();
+        else if (!location.hash || location.hash === '#/' || /texto/.test(location.hash)) await mostrar();
+      }
+    } while (repetir);
+  } catch (e) {
+    situacao('Erro na pasta: tentar de novo', 'erro');
+    avisar(`Não consegui usar a pasta (${e.name}: ${e.message}). Suas mudanças continuam guardadas neste navegador.`, true);
+  } finally { ocupado = false; }
 }
 
-async function mostrarArquivos() {
-  const nomes = (await disco.listar(pasta)).filter((n) => /^teste-.*\.jsonl$/.test(n));
-  let deAntes = false;
-  let deOutro = false;
-  $('arquivos').replaceChildren();
-  for (const nome of nomes) {
-    const conteudo = await disco.ler(pasta, nome) ?? '';
-    const meu = nome === `teste-${aparelho}.jsonl`;
-    const titulo = document.createElement('p');
-    titulo.textContent = `${nome}${meu ? ' (este aparelho)' : ' (outro aparelho)'}`;
-    const corpo = document.createElement('pre');
-    corpo.textContent = conteudo;
-    $('arquivos').append(titulo, corpo);
-    if (!meu) deOutro = true;
-    else deAntes = conteudo.split('\n').filter(Boolean).some((l) => JSON.parse(l).abertura !== abertura);
-  }
-  anotar(`Arquivos de teste encontrados: ${nomes.length}`);
-  if (deOutro) anotar('Encontrei arquivo de outro aparelho: a sincronização chegou.');
-  if (deAntes) situacao('Funcionou! Li uma frase gravada numa abertura anterior do app.', 'ok');
-  else situacao(nomes.length ? 'Pasta lida. Agora feche o app por completo e abra de novo.' : 'Pasta pronta. Grave uma frase.');
-}
-
-$('escolher').onclick = tentar('escolher a pasta', async () => {
-  pasta = await disco.escolher();
-  $('nome-pasta').textContent = pasta.name;
-  liberar(true);
-  await guardar('pasta', pasta);
-  await mostrarArquivos();
+const escolher = seguro(async () => {
+  raiz = await disco.escolher();
+  await guardar('pasta', raiz);
+  await trocar();
+  await mostrar();
 });
 
-$('permitir').onclick = tentar('pedir permissão', async () => {
-  const resposta = await disco.pedirPermissao(pasta);
-  anotar(`Resposta ao pedido de permissão: ${resposta}`);
-  liberar(resposta === 'granted');
-  if (resposta === 'granted') await mostrarArquivos();
-  else situacao('Sem permissão. Tente de novo ou escolha a pasta outra vez.', 'erro');
+botaoPasta.onclick = seguro(async () => {
+  if (!disco.suportado()) { location.hash = '#/ajustes'; return; }
+  if (!raiz) return escolher();
+  if (await disco.permissao(raiz) !== 'granted') await disco.pedirPermissao(raiz);
+  await trocar();
 });
 
-$('gravar').onclick = tentar('gravar', async () => {
-  $('gravar').disabled = true; // evita duas gravações ao mesmo tempo
-  try {
-    const nome = `teste-${aparelho}.jsonl`;
-    const antes = await disco.ler(pasta, nome) ?? '';
-    const linha = JSON.stringify({ quando: new Date().toISOString(), abertura, texto: $('texto').value });
-    await disco.gravar(pasta, nome, `${antes}${linha}\n`);
-    anotar(`Gravei e conferi ${nome}`);
-    await mostrarArquivos();
-  } finally {
-    $('gravar').disabled = false;
-  }
-});
+let relogio;
+addEventListener('alterado', () => { clearTimeout(relogio); relogio = setTimeout(trocar, 1000); });
+addEventListener('redesenhar', mostrar);
+addEventListener('hashchange', mostrar);
+document.addEventListener('visibilitychange', trocar); // ao sair, grava; ao voltar, lê
 
-$('ler').onclick = tentar('ler', mostrarArquivos);
-
-$('copiar').onclick = tentar('copiar', async () => {
-  await navigator.clipboard.writeText($('relatorio').textContent);
-  $('copiar').textContent = 'Copiado';
-});
-
-await tentar('iniciar', async () => {
-  const instalado = matchMedia('(display-mode: standalone)').matches;
-  anotar(navigator.userAgent);
-  anotar(`Aberto como: ${instalado ? 'app instalado' : 'aba do navegador'}`);
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch((e) => anotar(`Modo offline indisponível: ${e.message}`));
-  }
-  if (!disco.suportado()) {
-    $('escolher').disabled = true;
-    return situacao('Este navegador não permite escolher pastas. Use o Chrome atualizado.', 'erro');
-  }
-  aparelho = await lembrar('aparelho');
-  if (!aparelho) {
-    const tipo = /Android/.test(navigator.userAgent) ? 'celular' : 'computador';
-    aparelho = `${tipo}-${crypto.randomUUID().slice(0, 4)}`;
-    await guardar('aparelho', aparelho);
-  }
-  anotar(`Aparelho: ${aparelho}`);
-  pasta = await lembrar('pasta') ?? null;
-  if (!pasta) return situacao('Comece escolhendo uma pasta.');
-  $('nome-pasta').textContent = pasta.name;
-  const estado = await disco.permissao(pasta);
-  anotar(`Permissão ao reabrir: ${estado}`);
-  liberar(estado === 'granted');
-  if (estado === 'granted') await mostrarArquivos();
-  else situacao('Lembro da pasta, mas preciso da sua permissão. Toque em "Permitir acesso".');
+seguro(async () => {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.storage?.persist?.(); // pede ao navegador para não descartar a cópia local
+  await iniciar();
+  raiz = await lembrar('pasta') ?? null;
+  await mostrar();
+  await trocar();
 })();
