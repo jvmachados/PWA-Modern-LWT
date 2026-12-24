@@ -1,4 +1,4 @@
-import { el, campo, avisar, seguro } from './tela.js';
+import { el, por, campo, avisar, seguro } from './tela.js';
 import { estado, conteudoDe, traducaoDe, registrar } from './deposito.js';
 import { textoDe, termoDe, idiomaDe, listarTermos, NIVEIS } from './estado.js';
 import { paragrafos, separar, fraseEm, termoSelecionado, acharExpressoes, semAcentos, trechosDeFala } from './palavras.js';
@@ -63,7 +63,7 @@ export async function mostrarLeitor(tela, id) {
     const visivel = blocos.find((b) => b.no.getBoundingClientRect().bottom > topo + 20);
     tocador.tocar(Math.max(0, trechos.findIndex((t) => t.bloco === visivel)));
   } }, 'Ouvir');
-  tela.append(el('div', { className: 'topo' }, el('h1', {}, texto.titulo), ouvir),
+  por(tela, el('div', { className: 'topo' }, el('h1', {}, texto.titulo), ouvir),
     !texto.traducao && el('p', {}, el('a', { href: `#/editar/${id}/traducao` }, 'Adicionar tradução')),
     corpo, traduzido, alternar, marcar, painel);
 

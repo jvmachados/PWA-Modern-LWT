@@ -1,4 +1,4 @@
-import { el, campo, avisar, seguro } from './tela.js';
+import { el, por, campo, avisar, seguro } from './tela.js';
 import { estado, salvarTexto, registrar, conteudoDe, traducaoDe } from './deposito.js';
 import { listarTextos, listarIdiomas, textoDe } from './estado.js';
 import { limparTexto, paragrafos } from './palavras.js';
@@ -10,7 +10,7 @@ export function mostrarBiblioteca(tela) {
     .map((idioma) => [idioma, textos.filter((t) => t.idioma === idioma.id)
       .sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR', { numeric: true }))])
     .filter(([, lista]) => lista.length);
-  tela.append(
+  por(tela,
     el('div', { className: 'topo' }, el('h1', {}, 'Biblioteca'),
       el('a', { href: '#/novo', className: 'botao' }, 'Adicionar texto')),
     ...grupos.map(([idioma, lista]) => el('section', {}, el('h2', {}, idioma.nome),

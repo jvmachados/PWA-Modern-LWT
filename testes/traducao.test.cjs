@@ -121,3 +121,32 @@ test('adicionar texto já com tradução, importada de .txt', async (t) => {
   await p.click('#alternar');
   assert.equal(await p.textContent('#traducao'), 'Bom dia.');
 });
+
+test('nenhuma tela mostra "false", "undefined" ou "null"', async (t) => {
+  const p = await aparelho(t);
+  const limpa = async (onde) => assert.doesNotMatch(await p.innerText('body'), /\b(false|undefined|null|NaN)\b|\[object/, onde);
+  await limpa('biblioteca vazia');
+  await adicionar(p, 'T', 'Bellum est.');
+  await limpa('leitor sem tradução');
+  await palavra(p, 'Bellum').click();
+  await marcarNivel(p, 1);
+  await p.locator('#painel textarea').fill('nota');
+  await limpa('painel');
+  await p.click('#painel >> text=Fechar');
+  await traduzir(p, 'Há guerra.');
+  await limpa('edição');
+  await salvar(p);
+  await limpa('leitor com tradução');
+  await p.click('nav a >> nth=0');
+  await p.locator('.textos').waitFor();
+  await limpa('biblioteca');
+  await p.click('nav >> text=Revisar');
+  await p.locator('text=Começar').waitFor();
+  await limpa('resumo da revisão');
+  await p.click('text=Começar');
+  await p.click('#mostrar');
+  await limpa('flashcard');
+  await p.click('nav >> text=Ajustes');
+  await p.locator('#exportar').waitFor();
+  await limpa('ajustes');
+});

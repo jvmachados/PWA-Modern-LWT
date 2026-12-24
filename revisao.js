@@ -1,4 +1,4 @@
-import { el, campo, avisar, seguro } from './tela.js';
+import { el, por, campo, avisar, seguro } from './tela.js';
 import { estado, registrar } from './deposito.js';
 import { listarIdiomas, idiomaDe, itensParaRevisar, NIVEIS } from './estado.js';
 import { NOTAS, responder, prazo, montarFila } from './repeticao.js';
@@ -78,7 +78,7 @@ export async function mostrarRevisao(tela, id) {
     nivel.onchange = seguro(() => registrar({ tipo: 'termo', idioma: id, termo: termo.chave }, { nivel: Number(nivel.value) }));
 
     const origem = estado.textos.get(termo.contexto?.texto)?.campos;
-    resposta.append(
+    por(resposta,
       termo.traducao && el('p', { className: 'traducao' }, termo.traducao),
       termo.forma ? el('p', { lang: idioma.codigo }, termo.forma) : '',
       termo.notas ? el('p', { className: 'anotacao' }, termo.notas) : '',

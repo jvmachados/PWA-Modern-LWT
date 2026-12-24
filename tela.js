@@ -1,3 +1,6 @@
+// Acrescenta só o que existe; o append do navegador escreveria "false" ou "undefined" na tela.
+export const por = (no, ...filhos) => no.append(...filhos.filter((f) => f != null && f !== false));
+
 // Ajudante para criar elementos da tela sem interpretar texto como código.
 export function el(tipo, props = {}, ...filhos) {
   const e = document.createElement(tipo);
@@ -5,7 +8,7 @@ export function el(tipo, props = {}, ...filhos) {
     if (nome in e && nome !== 'list') e[nome] = valor;
     else e.setAttribute(nome, valor);
   }
-  e.append(...filhos.filter((f) => f != null && f !== false));
+  por(e, ...filhos);
   return e;
 }
 
