@@ -111,3 +111,7 @@ section > .botao, main > .botao { display: inline-block; }
 
 #alternar { position: fixed; z-index: 2; bottom: 1.25rem; right: max(1rem, calc(50vw - 20rem)); box-shadow: 0 2px 10px #0005; }
 @media (min-width: 64rem) { .com-painel #alternar { right: 25rem; } }
+@media (max-width: 30rem) {
+  .tocador { gap: .3rem; }
+  .tocador button, .tocador select { font-size: .9rem; padding: .25rem .5rem; white-space: nowrap; }
+}
