@@ -158,6 +158,9 @@ nav a[aria-current] { border-color: var(--destaque); }
   header { padding: .4rem .75rem; column-gap: .5rem; }
   nav { gap: .9rem; }
   #pasta { padding: .3rem .5rem; font-size: .85rem; }
+  .opcoes { gap: .3rem; }
+  .opcoes span { flex-basis: 100%; }
+  .opcoes button { font-size: .9rem; padding: .25rem .5rem; }
   .tocador { gap: .3rem; }
   .tocador button, .tocador select { font-size: .9rem; padding: .25rem .5rem; white-space: nowrap; }
 }
