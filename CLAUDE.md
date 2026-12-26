@@ -12,7 +12,7 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 1. Biblioteca, leitor, níveis, combinação de alterações, backup: aprovada
 2. Flashcards: aprovada
 3. Áudio: aprovada (no Linux, o usuário usa o Chrome para ouvir)
-4. Tradução colada: pronta, aguardando aprovação. Tradução por IA: adiada a pedido do usuário
+4. Tradução colada: aprovada. Plano original concluído. Tradução por IA: adiada a pedido do usuário
 
 ## Onde fica cada coisa
 - `palavras.js` separa palavras e frases; `estado.js` combina alterações (ambos sem tela, fáceis de testar)
