@@ -4,7 +4,7 @@
   --fundo: light-dark(#f5f7f7, #14181a); --caixa: light-dark(#fff, #1d2326);
   --texto: light-dark(#1b2326, #e4e8e9); --suave: light-dark(#5a666b, #9eaab0); --linha: light-dark(#d5dcdf, #394247);
   --destaque: light-dark(#1f4e5f, #8cc5d8); --sobre: light-dark(#fff, #10201f);
-  --n0: light-dark(#d9e8fb, #22405f); --nova: light-dark(#4d8fcf, #6ea6dc);
+  --n0: light-dark(#d9e8fb, #22405f); --nova: light-dark(#e1edfb, #1f3448);
   --n1: light-dark(#f8c4c0, #7a2e2b); --n2: light-dark(#fbd3a4, #784816);
   --n3: light-dark(#f7ea9c, #655a12); --n4: light-dark(#cfeab8, #35581f);
   --n5: light-dark(#4c9a63, #67b57f);
@@ -17,7 +17,7 @@
 [data-tema=sepia] {
   color-scheme: light;
   --fundo: #f3e8d2; --caixa: #faf2e1; --texto: #3b3022; --suave: #6b5d45; --linha: #d9c9a8;
-  --n0: #d5e2e6; --nova: #3f7fb0; --n1: #f0ada3; --n2: #f3bd7a; --n3: #ecd85f; --n4: #b9d894; --n5: #3f8a54;
+  --n0: #d5e2e6; --nova: #cbdfe4; --n1: #f0ada3; --n2: #f3bd7a; --n3: #ecd85f; --n4: #b9d894; --n5: #3f8a54;
 }
 
 /* Base */
@@ -96,8 +96,8 @@ nav a[aria-current] { border-color: var(--destaque); }
 #texto, #traducao { font: var(--letra)/var(--entrelinha) var(--serifa); overflow-wrap: break-word; }
 #texto p, #traducao p { margin: 0 0 1.1em; white-space: pre-line; scroll-margin-top: 4rem; }
 .palavra { cursor: pointer; border-radius: .2em; padding: .08em 0; scroll-margin: 4rem 0 1rem; touch-action: manipulation; }
-/* Sem marcação: só um pontilhado azul. Aprendida: linha verde fina. Assim, as cores dos níveis se destacam. */
-.palavra[data-nivel="0"] { text-decoration: underline dotted var(--nova) 2px; text-underline-offset: .25em; }
+/* Sem marcação: fundo azul suave, mais claro que o dos níveis. Aprendida: só uma linha verde fina. */
+.palavra[data-nivel="0"] { background: var(--nova); }
 [data-nivel="1"] { --cor: var(--n1); } [data-nivel="2"] { --cor: var(--n2); } [data-nivel="3"] { --cor: var(--n3); }
 [data-nivel="4"] { --cor: var(--n4); } [data-nivel="5"] { --cor: var(--n5); }
 .palavra:is([data-nivel="1"], [data-nivel="2"], [data-nivel="3"], [data-nivel="4"]) { background: var(--cor); }

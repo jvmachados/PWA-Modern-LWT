@@ -36,7 +36,7 @@ test('texto legível em todos os temas (contraste mínimo 4,5)', async (t) => {
       const amostra = document.body.appendChild(document.createElement('i'));
       const cor = (v) => { amostra.style.color = `var(--${v})`; return getComputedStyle(amostra).color.match(/[\d.]+/g).slice(0, 3).map(Number); };
       const luz = (c) => c.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
-      const pares = [...['fundo', 'caixa', 'n0', 'n1', 'n2', 'n3', 'n4'].map((f) => ['texto', f]),
+      const pares = [...['fundo', 'caixa', 'nova', 'n0', 'n1', 'n2', 'n3', 'n4'].map((f) => ['texto', f]),
         ['suave', 'fundo'], ['suave', 'caixa'], ['destaque', 'fundo'], ['destaque', 'caixa'], ['sobre', 'destaque']];
       const saida = pares.map(([a, b]) => { const [x, y] = [luz(cor(a)), luz(cor(b))].sort((m, n) => n - m); return [a, b, (x + 0.05) / (y + 0.05)]; }).filter((r) => r[2] < 4.5);
       amostra.remove();
@@ -46,13 +46,16 @@ test('texto legível em todos os temas (contraste mínimo 4,5)', async (t) => {
   }
 });
 
-test('palavra sem marcação não tem fundo; com nível, tem', async (t) => {
+test('palavra sem marcação tem fundo próprio, diferente da página e dos níveis', async (t) => {
   const p = await aparelho(t);
   await adicionar(p, 'T', 'Bellum est.');
-  assert.equal(await css(p, '.palavra', 'backgroundColor'), 'rgba(0, 0, 0, 0)');
+  const nova = await css(p, '.palavra', 'backgroundColor');
+  assert.ok(nova !== 'rgba(0, 0, 0, 0)' && nova !== await css(p, 'body', 'backgroundColor'));
   await palavra(p, 'Bellum').click();
   await marcarNivel(p, 1);
-  assert.notEqual(await css(p, '.palavra', 'backgroundColor'), 'rgba(0, 0, 0, 0)');
+  assert.notEqual(await css(p, '.palavra', 'backgroundColor'), nova);
+  await marcarNivel(p, 5);
+  assert.equal(await css(p, '.palavra', 'backgroundColor'), 'rgba(0, 0, 0, 0)');
 });
 
 test('no celular, o cabeçalho some ao descer e volta ao subir', async (t) => {
