@@ -130,8 +130,25 @@ test('ouvir a frase no flashcard', async (t) => {
   await p.fill('#painel input >> nth=0', 'casa');
   await fecharPainel(p);
   await p.click('nav >> text=Revisar');
-  await p.click('text=Começar');
+  await p.click('.sentido .botao >> nth=0');
   await p.click('.cartao button');
   await esperarFalas(p, 1);
   assert.equal((await ditas(p))[0].texto, 'Das Haus ist alt.');
+});
+
+test('o aviso fecha com um toque, ao trocar de tela ou sozinho', async (t) => {
+  const p = await aparelho(t, vozesFalsas);
+  await adicionar(p, 'L', 'Pax est.');
+  const aviso = p.locator('#aviso');
+  await p.click('#ouvir');
+  await p.click('[aria-label="Fechar aviso"]');
+  await aviso.waitFor({ state: 'hidden' });
+  await p.click('#ouvir');
+  await aviso.waitFor();
+  await p.click('nav >> text=Revisar');
+  await aviso.waitFor({ state: 'hidden' });
+  await p.goBack();
+  await p.click('#ouvir');
+  await aviso.waitFor();
+  await aviso.waitFor({ state: 'hidden', timeout: 11500 });
 });

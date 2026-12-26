@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { responder, agendar, montarFila, prazo, NOVO } from '../repeticao.js';
 import { montar, itensParaRevisar } from '../estado.js';
-import { destacar } from '../palavras.js';
+import { destacar, comLacuna } from '../palavras.js';
 import { IDIOMAS } from '../idiomas.js';
 
 const dia = (n, h = 9) => new Date(2027, 0, n, h).getTime();
@@ -77,4 +77,21 @@ test('destaque do termo na frase', () => {
   assert.equal(ver('Magna res publica est.', 'res publica', 'res publica'), 'res publica');
   assert.equal(ver('Senatus Populusque.', 'populus', 'Populus'), 'Populus');
   assert.equal(ver('Nihil.', 'bellum', 'bellum'), null);
+});
+test('lacuna esconde todas as ocorrências, e nada se não achar', () => {
+  const ver = (frase, chave, escrito, i = 'la') => comLacuna(frase, { chave, escrito }, IDIOMAS[i]);
+  assert.equal(ver('Bellum bellō, bellum pacī.', 'bellum', 'bellum'), '_____ bellō, _____ pacī.');
+  assert.equal(ver('Einigkeit macht stark.', 'einigkeit', 'Einigkeit', 'de'), '_____ macht stark.');
+  assert.equal(ver('Magna res publica, res publica!', 'res publica', 'res publica'), 'Magna _____, _____!');
+  assert.equal(ver('Senatus Populusque.', 'populus', 'Populus'), 'Senatus _____que.');
+  assert.equal(ver('Nihil.', 'bellum', 'bellum'), null);
+});
+test('cada sentido tem sua agenda, e o inverso exige tradução', () => {
+  const l = (e) => `${JSON.stringify({ aparelho: 'pc', idioma: 'la', termo: 'pax', ...e })}\n`;
+  const s = montar([l({ ...rev(1, 3), tipo: 'revisao' }) + l({ ...rev(1, 1, 10), tipo: 'revisao-inversa' })
+    + l({ id: 't', quando: '2027-01-01T00:00:00.000Z', tipo: 'termo', campos: { nivel: 1, notas: 'só nota' } })]);
+  assert.deepEqual(itensParaRevisar(s, 'la')[0].revisoes.map((r) => r.nota), [3]);
+  assert.deepEqual(itensParaRevisar(s, 'la', true)[0].revisoes.map((r) => r.nota), [1]);
+  assert.equal(montarFila(itensParaRevisar(s, 'la'), dia(9), 20).vencidos.length, 1);
+  assert.equal(montarFila(itensParaRevisar(s, 'la', true), dia(9), 20, true).semTraducao, 1);
 });

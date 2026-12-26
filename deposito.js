@@ -170,7 +170,7 @@ export async function importarBackup(json) {
   let backup;
   try { backup = JSON.parse(json); } catch { backup = null; }
   if (backup?.formato !== 'leitor-backup' || typeof backup.arquivos !== 'object') {
-    throw new Error('Este arquivo não é um backup do Leitor.');
+    throw new Error('Este arquivo não é um backup do Modern LWT.');
   }
   if (backup.versao > 1) throw new Error('Este backup veio de uma versão mais nova do app.');
   const locais = await todosArquivos();

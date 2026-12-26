@@ -78,7 +78,7 @@ export function criarGravacao(texto, aoTocar) {
         velocidades,
         el('button', { type: 'button', className: 'discreto', onclick: fechar }, 'Fechar'));
       document.querySelector('header').append(barra);
-      if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: texto.titulo, artist: 'Leitor' });
+      if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: texto.titulo, artist: 'Modern LWT' });
       await tocar();
     } catch (e) {
       avisar(e.message, true);

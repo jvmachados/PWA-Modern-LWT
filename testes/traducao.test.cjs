@@ -141,9 +141,9 @@ test('nenhuma tela mostra "false", "undefined" ou "null"', async (t) => {
   await p.locator('.textos').waitFor();
   await limpa('biblioteca');
   await p.click('nav >> text=Revisar');
-  await p.locator('text=Começar').waitFor();
+  await p.locator('.sentido .botao').first().waitFor();
   await limpa('resumo da revisão');
-  await p.click('text=Começar');
+  await p.click('.sentido .botao >> nth=0');
   await p.click('#mostrar');
   await limpa('flashcard');
   await p.click('nav >> text=Ajustes');

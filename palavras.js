@@ -115,15 +115,30 @@ export function acharExpressoes(palavras, chaves) {
   return achadas;
 }
 
-// Onde está o termo dentro da frase guardada: [ini, fim], ou null se não achar.
-export function destacar(frase, termo, idioma) {
+// Todos os lugares da frase guardada em que o termo aparece: [[ini, fim], ...].
+export function ocorrencias(frase, termo, idioma) {
   const palavras = separar(frase, idioma);
-  const uma = palavras.find((p) => p.chave === termo.chave);
-  if (uma) return [uma.ini, uma.fim];
-  const [varias] = acharExpressoes(palavras, [termo.chave]);
-  if (varias) return [palavras[varias.de].ini, palavras[varias.ate].fim];
-  const pedaco = termo.escrito ? frase.indexOf(termo.escrito) : -1;
-  return pedaco < 0 ? null : [pedaco, pedaco + termo.escrito.length];
+  const soltas = palavras.filter((p) => p.chave === termo.chave).map((p) => [p.ini, p.fim]);
+  if (soltas.length) return soltas;
+  const expressoes = acharExpressoes(palavras, [termo.chave]).map((x) => [palavras[x.de].ini, palavras[x.ate].fim]);
+  if (expressoes.length || !termo.escrito) return expressoes;
+  const pedacos = []; // parte de uma palavra, como populus em populusque
+  for (let i = frase.indexOf(termo.escrito); i >= 0; i = frase.indexOf(termo.escrito, i + termo.escrito.length)) {
+    pedacos.push([i, i + termo.escrito.length]);
+  }
+  return pedacos;
+}
+
+export const destacar = (frase, termo, idioma) => ocorrencias(frase, termo, idioma)[0] ?? null;
+
+// A frase com lacunas no lugar do termo, ou null se não der para esconder com segurança.
+export function comLacuna(frase, termo, idioma) {
+  const lugares = ocorrencias(frase, termo, idioma);
+  if (!lugares.length) return null;
+  let fim = 0;
+  let saida = '';
+  for (const [a, b] of lugares) { saida += `${frase.slice(fim, a)}_____`; fim = b; }
+  return saida + frase.slice(fim);
 }
 
 const FALA = 180; // falas longas demais travam algumas vozes do Chrome

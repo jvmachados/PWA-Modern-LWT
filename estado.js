@@ -23,7 +23,7 @@ export function unir(a, b) {
 }
 
 export function novoEstado() {
-  const estado = { idiomas: new Map(), textos: new Map(), termos: new Map(), revisoes: new Map(), ultimo: '' };
+  const estado = { idiomas: new Map(), textos: new Map(), termos: new Map(), revisoes: new Map(), inversas: new Map(), ultimo: '' };
   for (const [id, campos] of Object.entries(IDIOMAS)) estado.idiomas.set(id, { campos: { id, ...campos }, carimbos: {} });
   return estado;
 }
@@ -32,11 +32,13 @@ export const idTermo = (idioma, chave) => `${idioma}|${chave}`;
 
 export function aplicar(estado, e) {
   if (e.quando > estado.ultimo) estado.ultimo = e.quando;
-  if (e.tipo === 'revisao') {
+  // São tipos separados porque cada sentido do flashcard tem sua própria agenda.
+  const revisoes = { revisao: estado.revisoes, 'revisao-inversa': estado.inversas }[e.tipo];
+  if (revisoes) {
     if (!(e.nota >= 1 && e.nota <= 4) || !Number.isFinite(e.hora)) return;
     const chave = idTermo(e.idioma, e.termo);
-    if (!estado.revisoes.has(chave)) estado.revisoes.set(chave, new Map());
-    estado.revisoes.get(chave).set(e.id, e); // por id: a mesma revisão nunca conta duas vezes
+    if (!revisoes.has(chave)) revisoes.set(chave, new Map());
+    revisoes.get(chave).set(e.id, e); // por id: a mesma revisão nunca conta duas vezes
     return;
   }
   let mapa;
@@ -77,5 +79,5 @@ export const listarIdiomas = (estado) => [...estado.idiomas.values()].map(visive
 export const listarTermos = (estado, idioma) => [...estado.termos.values()].map(visivel)
   .filter((t) => t?.idioma === idioma);
 // Inclui os excluídos: uma revisão feita hoje conta no limite do dia mesmo assim.
-export const itensParaRevisar = (estado, idioma) => [...estado.termos].filter(([, t]) => t.campos.idioma === idioma)
-  .map(([id, t]) => ({ termo: t.campos, criado: t.carimbos.escrito ?? '', revisoes: [...(estado.revisoes.get(id)?.values() ?? [])] }));
+export const itensParaRevisar = (estado, idioma, inverso = false) => [...estado.termos].filter(([, t]) => t.campos.idioma === idioma)
+  .map(([id, t]) => ({ termo: t.campos, criado: t.carimbos.escrito ?? '', revisoes: [...((inverso ? estado.inversas : estado.revisoes).get(id)?.values() ?? [])] }));

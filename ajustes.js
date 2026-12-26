@@ -105,7 +105,7 @@ export function mostrarAjustes(tela, pasta) {
       el('p', {}, 'O backup reúne textos, traduções, termos e ajustes em um só arquivo. Importar soma ao que já existe, sem apagar nada. As gravações em MP3 não entram, por serem grandes: copie a subpasta "audios" da sua pasta.'),
       el('button', { id: 'exportar', onclick: seguro(async () => {
         const url = URL.createObjectURL(new Blob([await exportarBackup()], { type: 'application/json' }));
-        el('a', { href: url, download: `leitor-backup-${new Date().toISOString().slice(0, 10)}.json` }).click();
+        el('a', { href: url, download: `modern-lwt-backup-${new Date().toISOString().slice(0, 10)}.json` }).click();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }) }, 'Exportar backup'),
       campo('Importar backup', importar)));

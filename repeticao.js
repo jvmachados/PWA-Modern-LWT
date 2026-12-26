@@ -55,14 +55,15 @@ export function prazo(cartao) {
 }
 
 // Monta a fila do dia. itens: [{ termo, revisoes, criado }]
-export function montarFila(itens, agora, novosPorDia) {
+// No sentido inverso a pergunta é a tradução; só notas não bastam.
+export function montarFila(itens, agora, novosPorDia, inverso = false) {
   const fila = { vencidos: [], novos: [], errados: [], semTraducao: 0 };
   let novosHoje = 0;
   for (const { termo, revisoes, criado } of itens) {
     const cartao = agendar(revisoes);
     if (cartao.primeira !== null && inicioDoDia(cartao.primeira) === inicioDoDia(agora)) novosHoje++;
     if (termo.excluido || !termo.nivel || termo.nivel >= 5) continue;
-    if (!termo.traducao?.trim() && !termo.notas?.trim()) { fila.semTraducao++; continue; }
+    if (!termo.traducao?.trim() && (inverso || !termo.notas?.trim())) { fila.semTraducao++; continue; }
     const item = { termo, cartao, criado };
     if (cartao.ultima === null) fila.novos.push(item);
     else if (cartao.vence <= agora) fila.vencidos.push(item);

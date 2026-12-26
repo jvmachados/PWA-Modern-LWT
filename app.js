@@ -7,7 +7,7 @@ import { mostrarLeitor } from './leitor.js';
 import { mostrarRevisao } from './revisao.js';
 import { mostrarAjustes } from './ajustes.js';
 import { calar } from './voz.js';
-import { el, avisar, seguro } from './tela.js';
+import { el, avisar, dispensar, seguro } from './tela.js';
 
 const botaoPasta = document.getElementById('pasta');
 let raiz = null;
@@ -16,6 +16,7 @@ let vez = 0;
 
 const mostrar = seguro(async () => {
   const minha = ++vez;
+  if (document.getElementById('aviso').className === 'erro') dispensar(); // o erro era da tela anterior
   await aberta?.fechar();
   calar();
   aberta = null;
@@ -24,7 +25,7 @@ const mostrar = seguro(async () => {
   document.getElementById('tela').replaceWith(nova);
   scrollTo(0, 0);
   if (nome === 'texto' || nome === 'revisar') {
-    const aberto = await (nome === 'texto' ? mostrarLeitor : mostrarRevisao)(nova, id);
+    const aberto = await (nome === 'texto' ? mostrarLeitor : mostrarRevisao)(nova, id, parte);
     if (minha === vez) aberta = aberto; else await aberto?.fechar();
   } else if (nome === 'novo') await mostrarEdicao(nova);
   else if (nome === 'editar') await mostrarEdicao(nova, id, parte);

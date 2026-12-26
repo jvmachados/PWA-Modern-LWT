@@ -29,7 +29,7 @@ a.discreto { font-size: .9rem; padding: .5rem; }
 #pasta[data-tipo=ok] { border-color: transparent; color: var(--suave); }
 #pasta[data-tipo=atencao] { background: var(--n3); color: var(--texto); }
 #pasta[data-tipo=erro], .perigo { background: none; color: light-dark(#a3271f, #ff9b93); border-color: currentColor; }
-#aviso { position: fixed; z-index: 5; inset: auto 1rem 1rem; max-width: 38rem; margin: auto; padding: .75rem 1rem;
+#aviso { display: flex; align-items: center; gap: .75rem; cursor: pointer; position: fixed; z-index: 5; inset: auto 1rem 1rem; max-width: 38rem; margin: auto; padding: .75rem 1rem;
   border-radius: .5rem; background: var(--texto); color: var(--fundo); }
 .topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .textos { list-style: none; margin: 0; padding: 0; }
@@ -115,3 +115,10 @@ section > .botao, main > .botao { display: inline-block; }
   .tocador { gap: .3rem; }
   .tocador button, .tocador select { font-size: .9rem; padding: .25rem .5rem; white-space: nowrap; }
 }
+
+#aviso span { flex: 1; }
+#aviso button { flex: none; min-width: 2.75rem; padding: 0; background: none; color: inherit; border-color: transparent; }
+h3 { font-size: 1rem; margin: 0 0 .2rem; }
+.sentido { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 0; border-top: 1px solid var(--linha); }
+.sentido p { margin: 0; }
+.sentido .botao { flex: none; }

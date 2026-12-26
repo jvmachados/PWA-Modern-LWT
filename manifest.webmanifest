@@ -1,6 +1,6 @@
 {
-  "name": "Leitor",
-  "short_name": "Leitor",
+  "name": "Modern LWT",
+  "short_name": "Modern LWT",
   "description": "Aprender idiomas lendo textos",
   "lang": "pt-BR",
   "start_url": "./",

@@ -14,13 +14,19 @@ export function el(tipo, props = {}, ...filhos) {
 
 export const campo = (rotulo, controle) => el('label', { className: 'campo' }, rotulo, controle);
 
+// Todo aviso some sozinho e pode ser dispensado com um toque. Erros ficam um pouco mais.
 export function avisar(texto, erro = false) {
   const aviso = document.getElementById('aviso');
-  aviso.textContent = texto;
+  aviso.replaceChildren(el('span', {}, texto), el('button', { type: 'button', 'aria-label': 'Fechar aviso' }, '✕'));
   aviso.className = erro ? 'erro' : '';
-  aviso.hidden = !texto;
+  aviso.onclick = dispensar;
+  aviso.hidden = false;
   clearTimeout(avisar.relogio);
-  if (!erro) avisar.relogio = setTimeout(() => { aviso.hidden = true; }, 5000);
+  avisar.relogio = setTimeout(dispensar, erro ? 10000 : 5000);
+}
+export function dispensar() {
+  clearTimeout(avisar.relogio);
+  document.getElementById('aviso').hidden = true;
 }
 
 // Executa uma ação e mostra na tela qualquer erro.
