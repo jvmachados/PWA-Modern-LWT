@@ -4,19 +4,34 @@ import { listarTextos, listarIdiomas, textoDe } from './estado.js';
 import { limparTexto, paragrafos } from './palavras.js';
 import { lembrar, guardar } from './memoria.js';
 
-export function mostrarBiblioteca(tela) {
+const andamento = (parte) => el('div', { className: 'andamento', role: 'img', 'aria-label': `${Math.round(parte * 100)}% lido` },
+  el('i', { style: `width: ${Math.round(parte * 100)}%` }));
+
+export async function mostrarBiblioteca(tela) {
+  const leituras = await lembrar('leituras') ?? {}; // { texto: { quando, parte } }, só deste aparelho
   const textos = listarTextos(estado);
   const grupos = listarIdiomas(estado)
     .map((idioma) => [idioma, textos.filter((t) => t.idioma === idioma.id)
       .sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR', { numeric: true }))])
     .filter(([, lista]) => lista.length);
+  const recente = textos.filter((t) => leituras[t.id] && !(leituras[t.id].parte >= 1))
+    .sort((a, b) => leituras[b.id].quando - leituras[a.id].quando)[0];
+  const cartao = (t) => {
+    const parte = leituras[t.id]?.parte;
+    const selos = [t.traducao && 'Tradução', t.audio && 'Gravação'].filter(Boolean);
+    return el('li', { className: 'caixa' },
+      el('a', { href: `#/texto/${t.id}` }, t.titulo),
+      el('a', { href: `#/editar/${t.id}`, className: 'discreto', 'aria-label': `Editar ${t.titulo}` }, 'Editar'),
+      selos.length > 0 && el('div', { className: 'selos' }, ...selos.map((s) => el('span', {}, s))),
+      parte > 0 && andamento(parte));
+  };
   por(tela,
     el('div', { className: 'topo' }, el('h1', {}, 'Biblioteca'),
       el('a', { href: '#/novo', className: 'botao' }, 'Adicionar texto')),
+    recente && el('a', { className: 'continuar caixa', href: `#/texto/${recente.id}` }, el('small', {}, 'Continuar lendo'),
+      el('strong', {}, recente.titulo), leituras[recente.id].parte > 0 && andamento(leituras[recente.id].parte)),
     ...grupos.map(([idioma, lista]) => el('section', {}, el('h2', {}, idioma.nome),
-      el('ul', { className: 'textos' }, ...lista.map((t) => el('li', {},
-        el('a', { href: `#/texto/${t.id}` }, t.titulo),
-        el('a', { href: `#/editar/${t.id}`, className: 'discreto', 'aria-label': `Editar ${t.titulo}` }, 'Editar')))))),
+      el('ul', { className: 'textos' }, ...lista.map(cartao)))),
     !grupos.length && el('p', { className: 'vazio' }, 'Nenhum texto ainda. Cole um texto ou importe arquivos .txt.'),
   );
 }

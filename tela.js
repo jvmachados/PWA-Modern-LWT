@@ -5,7 +5,7 @@ export const por = (no, ...filhos) => no.append(...filhos.filter((f) => f != nul
 export function el(tipo, props = {}, ...filhos) {
   const e = document.createElement(tipo);
   for (const [nome, valor] of Object.entries(props)) {
-    if (nome in e && nome !== 'list') e[nome] = valor;
+    if (nome in e && nome !== 'list' && nome !== 'style') e[nome] = valor;
     else e.setAttribute(nome, valor);
   }
   por(e, ...filhos);

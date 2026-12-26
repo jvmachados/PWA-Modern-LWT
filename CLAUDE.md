@@ -15,9 +15,9 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 2. Flashcards: aprovada
 3. Áudio: aprovada (no Linux, o usuário usa o Chrome para ouvir)
 4. Tradução colada: aprovada. Plano original concluído. Tradução por IA: adiada a pedido do usuário
-5. Ícone novo e gravação em MP3: prontos
-6. Nome novo, avisos que se fecham, flashcards nos dois sentidos: prontos, aguardando aprovação
-   Depois disso: melhorias de design sugeridas (o usuário vai escolher)
+5. Ícone novo e gravação em MP3: aprovados
+6. Nome novo, avisos que se fecham, flashcards nos dois sentidos: aprovados (sem digitar a resposta, a pedido do usuário)
+7. Redesenho (texto leve, ajustes de leitura, cabeçalho que some, cartões): pronto, aguardando aprovação
 
 ## Onde fica cada coisa
 - `palavras.js` separa palavras e frases; `estado.js` combina alterações (ambos sem tela, fáceis de testar)
@@ -58,3 +58,5 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 - Ícone: `icones/leitor.svg`, inspirado no LWT original (capa verde, página virando, fita vermelha). Os PNG saem dele.
 - Flashcards inversos (tradução → termo) são alterações `revisao-inversa`, com agenda própria.
   O termo vira lacuna em todas as ocorrências da frase; se não for achado, a frase só aparece na resposta.
+- Aparência (`aparencia.js`: letra, linhas, tema) e andamento da leitura são só deste aparelho.
+- Palavra sem marcação tem só pontilhado; fundo colorido é reservado aos níveis 1 a 4. Cores sempre pelas variáveis do `estilo.css`.

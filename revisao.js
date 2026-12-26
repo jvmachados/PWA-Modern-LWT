@@ -24,7 +24,7 @@ export async function mostrarRevisao(tela, id, sentido) {
       resumo();
     });
     tela.replaceChildren(el('h1', {}, 'Revisar'),
-      ...linhas.map((idioma) => el('section', {}, el('h2', {}, idioma.nome),
+      ...linhas.map((idioma) => el('section', { className: 'caixa' }, el('h2', {}, idioma.nome),
         ...[false, true].map((inv) => {
           const fila = filaDe(idioma.id, inv);
           const total = fila.vencidos.length + fila.novos.length + fila.errados.length;
@@ -98,19 +98,19 @@ export async function mostrarRevisao(tela, id, sentido) {
       termo.forma ? el('p', { lang: idioma.codigo }, termo.forma) : '',
       termo.notas ? el('p', { className: 'anotacao' }, termo.notas) : '',
       origem ? el('p', { className: 'vazio' }, 'De: ', origem.excluido ? origem.titulo
-        : el('a', { href: `#/texto/${termo.contexto.texto}` }, origem.titulo)) : '',
-      notas, campo('Nível no texto', nivel));
+        : el('a', { href: `#/texto/${termo.contexto.texto}` }, origem.titulo)) : '');
+    const avaliar = el('div', { hidden: true }, notas, campo('Nível no texto', nivel));
     mostrar.onclick = () => {
-      resposta.hidden = false;
+      resposta.hidden = avaliar.hidden = false;
       mostrar.hidden = true;
       notas.children[2].focus({ preventScroll: true });
     };
     tela.replaceChildren(
       el('p', { className: 'topo vazio' }, el('span', {}, inverso ? `Português → ${idioma.nome}` : `${idioma.nome} → Português`), el('span', {}, plural(faltam, 'restante', 'restantes'))),
-      el('article', { className: 'cartao' }, ...(inverso
+      el('article', { className: 'cartao caixa' }, ...(inverso
         ? [el('h1', { lang: 'pt-BR' }, termo.traducao), lacuna ? el('p', { className: 'frase', lang: idioma.codigo }, lacuna) : '']
-        : [el('h1', { lang: idioma.codigo }, termo.escrito), completa, ouvir])),
-      mostrar, resposta);
+        : [el('h1', { lang: idioma.codigo }, termo.escrito), completa, ouvir]), resposta),
+      mostrar, avaliar);
     mostrar.focus({ preventScroll: true });
   }
 

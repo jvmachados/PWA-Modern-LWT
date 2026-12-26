@@ -2,6 +2,7 @@ import { el, campo, avisar, seguro } from './tela.js';
 import { estado, registrar, exportarBackup, importarBackup } from './deposito.js';
 import { listarIdiomas } from './estado.js';
 import { todasVozes, aoMudarVozes, servePara, escolherVoz, vozPreferida, guardarVoz, exemploDe, falar } from './voz.js';
+import { controlesAparencia } from './aparencia.js';
 import { enderecoValido } from './idiomas.js';
 
 const paraLinhas = (dicionarios) => dicionarios.map((d) => `${d.nome} | ${d.url}`).join('\n');
@@ -93,6 +94,7 @@ export function mostrarAjustes(tela, pasta) {
   aoMudarVozes(procurar); // as vozes podem chegar depois que a tela abriu
   procurar();
   tela.append(el('h1', {}, 'Ajustes'),
+    el('section', {}, el('h2', {}, 'Aparência'), controlesAparencia()),
     el('section', {}, el('h2', {}, 'Pasta'),
       el('p', {}, pasta.nome ? `Pasta atual: ${pasta.nome}` : 'Nenhuma pasta escolhida. Por enquanto, os dados estão só neste navegador.'),
       pasta.suportado

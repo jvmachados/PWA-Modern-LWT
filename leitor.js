@@ -5,6 +5,7 @@ import { paragrafos, separar, fraseEm, termoSelecionado, acharExpressoes, semAce
 import { enderecoValido, linkDe } from './idiomas.js';
 import { falar, calar } from './voz.js';
 import { criarTocador } from './tocador.js';
+import { controlesAparencia } from './aparencia.js';
 import { criarGravacao } from './gravacao.js';
 import { lembrar, guardar } from './memoria.js';
 
@@ -68,8 +69,14 @@ export async function mostrarLeitor(tela, id) {
   const tocarGravacao = gravacao && el('button', { id: 'tocar-gravacao', type: 'button', className: 'discreto', onclick: gravacao.abrir }, 'Gravação');
   const faltam = [!texto.traducao && el('a', { href: `#/editar/${id}/traducao` }, 'Adicionar tradução'),
     !texto.audio && el('a', { href: `#/editar/${id}/audio` }, 'Anexar MP3')].filter(Boolean);
-  por(tela, el('div', { className: 'topo' }, el('h1', {}, texto.titulo), el('div', { className: 'botoes' }, tocarGravacao, ouvir)),
-    faltam.length > 0 && el('p', { className: 'faltam' }, ...faltam),
+  const leitura = el('div', { id: 'leitura', className: 'caixa', hidden: true }, controlesAparencia());
+  const ajustar = el('button', { id: 'ajustar', type: 'button', className: 'discreto', 'aria-label': 'Ajustes de leitura', 'aria-expanded': 'false', onclick: () => {
+    leitura.hidden = !leitura.hidden;
+    ajustar.setAttribute('aria-expanded', String(!leitura.hidden));
+  } }, 'Aa');
+  const botoes = el('div', { className: 'botoes' });
+  por(botoes, tocarGravacao, ouvir, ajustar, ...faltam);
+  por(tela, el('h1', {}, texto.titulo), botoes, leitura,
     corpo, traduzido, alternar, marcar, painel);
 
   // Destaca a frase lida sem mexer nas cores das palavras.
@@ -282,18 +289,27 @@ export async function mostrarLeitor(tela, id) {
 
   // Lembra o parágrafo em que você parou, só neste aparelho.
   const cabecalho = document.querySelector('header').offsetHeight;
+  const indice = () => Math.max(0, blocos.findIndex((b) => b.no.getBoundingClientRect().bottom > cabecalho));
   let relogio;
   const guardarPosicao = () => {
     clearTimeout(relogio);
     relogio = setTimeout(() => {
       if (corpo.hidden) return; // só a posição no original é lembrada
-      const i = blocos.findIndex((b) => b.no.getBoundingClientRect().bottom > cabecalho);
-      guardar(`posicao-${id}`, Math.max(i, 0));
+      const i = indice();
+      guardar(`posicao-${id}`, i);
+      guardarLeitura(i);
     }, 400);
+  };
+  // Quanto já foi lido, para a Biblioteca. Um texto que cabe inteiro na tela não tem andamento.
+  const guardarLeitura = async (i) => {
+    const { top, bottom } = corpo.getBoundingClientRect();
+    const parte = bottom > innerHeight ? i / blocos.length : top >= 0 ? null : 1;
+    await guardar('leituras', { ...await lembrar('leituras'), [id]: { quando: Date.now(), parte } });
   };
   atualizar();
   const posicao = await lembrar(`posicao-${id}`);
   if (posicao) blocos[posicao]?.no.scrollIntoView();
+  if (tela.isConnected) await guardarLeitura(indice());
   addEventListener('scroll', guardarPosicao, { passive: true });
 
   const aoEsconder = () => { if (document.hidden) salvarAberto(); };
