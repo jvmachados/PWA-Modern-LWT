@@ -3,7 +3,7 @@ import { el, avisar } from './tela.js';
 import { falar, calar, velocidade, guardarVelocidade } from './voz.js';
 
 // trechos: [{ texto, ... }]; marcar(trecho ou null) destaca na tela o que está sendo lido.
-export function criarTocador(trechos, idioma, marcar) {
+export function criarTocador(trechos, idioma, marcar, aoTocar) {
   let atual = 0;
   let tocando = false;
   let barra = null;
@@ -33,11 +33,12 @@ export function criarTocador(trechos, idioma, marcar) {
 
   async function tocar(i) {
     if (!trechos[i]) return;
+    aoTocar();
     if (!barra) {
       const ritmo = el('select', { 'aria-label': 'Velocidade' }, ...[0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4].map((v) =>
         el('option', { value: v }, `${String(v).replace('.', ',')}×`)));
       ritmo.onchange = async () => { await guardarVelocidade(Number(ritmo.value)); if (tocando) tocar(atual); };
-      barra = el('div', { id: 'tocador', role: 'group', 'aria-label': 'Leitura em voz alta' },
+      barra = el('div', { id: 'tocador', className: 'tocador', role: 'group', 'aria-label': 'Leitura em voz alta' },
         el('button', { type: 'button', className: 'discreto', 'aria-label': 'Frase anterior', onclick: () => mudar(-1) }, '◀'),
         pausa,
         el('button', { type: 'button', className: 'discreto', 'aria-label': 'Próxima frase', onclick: () => mudar(1) }, '▶'),

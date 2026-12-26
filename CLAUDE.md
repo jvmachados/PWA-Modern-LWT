@@ -13,17 +13,21 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
 2. Flashcards: aprovada
 3. Áudio: aprovada (no Linux, o usuário usa o Chrome para ouvir)
 4. Tradução colada: aprovada. Plano original concluído. Tradução por IA: adiada a pedido do usuário
+5. Ícone novo e gravação em MP3: prontos, aguardando aprovação
 
 ## Onde fica cada coisa
 - `palavras.js` separa palavras e frases; `estado.js` combina alterações (ambos sem tela, fáceis de testar)
 - `deposito.js` registra alterações, sincroniza e faz backup; `memoria.js` é a cópia no navegador
 - `repeticao.js` calcula quando cada termo volta (também sem tela)
-- `voz.js` fala com as vozes do sistema; `tocador.js` é a barra de leitura do texto
+- `voz.js` fala com as vozes do sistema; `tocador.js` é a barra de leitura do texto;
+  `gravacao.js` toca o MP3 anexado
 - `biblioteca.js`, `leitor.js`, `revisao.js`, `ajustes.js` são as telas; `app.js` liga tudo; `idiomas.js` tem os padrões
 
 ## Dados na pasta
 - `textos/<idioma>/<titulo>-<id>.txt`: nunca regravado pelo app; editar cria outro arquivo.
   A tradução é um arquivo ao lado, com final `.pt.txt`
+- `audios/<idioma>/<titulo>-<id>.mp3`: gravações. Ficam só na pasta (no navegador, apenas até serem gravadas nela)
+  e não entram no backup, por serem grandes
 - `alteracoes/<aparelho>/<ano-mês>.jsonl`: uma alteração por linha, só com os campos que mudaram.
   Em cada campo vale o `quando` mais recente. Excluir é gravar `excluido: true`.
 
@@ -47,3 +51,4 @@ Uma etapa por vez; só avançar com aprovação. Um commit por etapa.
   Nunca usa voz de outra língua sem o usuário escolher uma substituta. Voz e velocidade são locais.
 - Linux: Chromium/Vivaldi só enxergam as vozes do sistema se abertos com `--enable-speech-dispatcher`.
 - Alternar para a tradução mantém o ponto da leitura, parágrafo a parágrafo.
+- Ícone: `icones/leitor.svg`, inspirado no LWT original (capa verde, página virando, fita vermelha). Os PNG saem dele.

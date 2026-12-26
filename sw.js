@@ -1,8 +1,9 @@
 // Faz o app abrir sem internet: tenta a versão mais nova e, se não der, usa a cópia guardada.
-const CACHE = 'leitor-v7';
+const CACHE = 'leitor-v8';
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'app.js', 'ajustes.js', 'biblioteca.js', 'deposito.js',
-  'estado.js', 'idiomas.js', 'leitor.js', 'memoria.js', 'palavras.js', 'pasta.js', 'repeticao.js', 'revisao.js', 'tela.js', 'tocador.js', 'voz.js',
-  'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
+  'estado.js', 'gravacao.js', 'idiomas.js', 'leitor.js', 'memoria.js', 'palavras.js', 'pasta.js', 'repeticao.js', 'revisao.js', 'tela.js', 'tocador.js', 'voz.js',
+  'manifest.webmanifest', 'icones/leitor.svg', 'icones/leitor-192.png', 'icones/leitor-512.png',
+  'icones/leitor-mascara-512.png'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

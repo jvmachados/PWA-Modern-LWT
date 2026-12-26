@@ -95,10 +95,16 @@ section > .botao, main > .botao { display: inline-block; }
 }
 
 ::highlight(falando) { background: light-dark(#1f4e5f38, #8cc5d850); text-decoration: underline 2px; }
-#tocador { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
-#tocador button { min-height: 2.5rem; padding: .25rem .8rem; }
-#tocador select { width: auto; margin: 0; }
-.topo > button { flex: none; }
+#tocador, #gravacao { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.tocador button { min-height: 2.5rem; padding: .25rem .8rem; }
+.tocador select { width: auto; margin: 0; }
+.topo > button, .botoes { flex: none; }
+.botoes { display: flex; gap: .4rem; }
+.botoes button { padding: .45rem .8rem; }
+.faltam { display: flex; gap: 1.25rem; font-size: .95rem; }
+.linha { flex-basis: 100%; display: flex; align-items: center; gap: .6rem; max-width: 34rem; }
+.linha input { flex: 1; min-width: 0; margin: 0 !important; padding: 0 !important; border: 0 !important; accent-color: var(--destaque); }
+.tempo { font-size: .85rem; color: var(--suave); font-variant-numeric: tabular-nums; }
 .sons { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .75rem; }
 .sons button { min-height: 2.5rem; padding: .25rem .7rem; font-size: .95rem; }
 .voz { margin: 0 0 1.5rem; }

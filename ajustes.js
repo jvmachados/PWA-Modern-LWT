@@ -97,11 +97,12 @@ export function mostrarAjustes(tela, pasta) {
       el('p', {}, pasta.nome ? `Pasta atual: ${pasta.nome}` : 'Nenhuma pasta escolhida. Por enquanto, os dados estão só neste navegador.'),
       pasta.suportado
         ? el('button', { onclick: pasta.escolher }, pasta.nome ? 'Trocar de pasta' : 'Escolher pasta')
-        : el('p', {}, 'Este navegador não permite escolher pastas. Use Chrome ou Vivaldi.')),
+        : el('p', {}, 'Este navegador não permite escolher pastas. Use Chrome ou Vivaldi.'),
+      pasta.nome && el('p', { className: 'vazio' }, 'Se trocar de pasta, copie também a subpasta "audios", das gravações.')),
     el('section', {}, el('h2', {}, 'Idiomas'), ...listarIdiomas(estado).map(formularioIdioma), formularioIdioma()),
     vozesNaTela,
     el('section', {}, el('h2', {}, 'Backup'),
-      el('p', {}, 'O backup reúne textos, termos e ajustes em um só arquivo. Importar soma ao que já existe, sem apagar nada.'),
+      el('p', {}, 'O backup reúne textos, traduções, termos e ajustes em um só arquivo. Importar soma ao que já existe, sem apagar nada. As gravações em MP3 não entram, por serem grandes: copie a subpasta "audios" da sua pasta.'),
       el('button', { id: 'exportar', onclick: seguro(async () => {
         const url = URL.createObjectURL(new Blob([await exportarBackup()], { type: 'application/json' }));
         el('a', { href: url, download: `leitor-backup-${new Date().toISOString().slice(0, 10)}.json` }).click();

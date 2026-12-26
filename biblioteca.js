@@ -56,6 +56,8 @@ export async function mostrarEdicao(tela, id, parte) {
           : `O original tem ${a} e a tradução tem ${b} parágrafos: ao alternar, o ponto será aproximado.`;
   };
   conteudo.oninput = traducao.oninput = comparar;
+  const audio = el('input', { id: 'audio', type: 'file', accept: 'audio/*,.mp3,.m4a,.ogg,.opus,.wav' });
+  const tirarAudio = el('input', { id: 'tirar-audio', type: 'checkbox' });
   const importar = el('input', { id: 'txt', type: 'file', accept: '.txt,text/plain', multiple: true });
 
   importar.onchange = seguro(async () => {
@@ -86,6 +88,10 @@ export async function mostrarEdicao(tela, id, parte) {
     el('details', { open: !!texto?.traducao || parte === 'traducao' }, el('summary', {}, 'Tradução (opcional)'),
       campo('Importar .txt da tradução', txtTraducao),
       campo('Ou cole a tradução aqui', traducao), contagem),
+    el('details', { open: !!texto?.audio || parte === 'audio' }, el('summary', {}, 'Gravação em MP3 (opcional)'),
+      texto?.audio && el('p', {}, `Anexada: ${texto.audio.nome}`),
+      campo(texto?.audio ? 'Trocar por outro arquivo' : 'Escolher arquivo de áudio', audio),
+      texto?.audio && el('label', { className: 'opcao' }, tirarAudio, 'Desanexar (o arquivo continua na pasta audios)')),
     el('div', { className: 'acoes' }, el('button', {}, 'Salvar'), el('a', { href: '#/' }, 'Cancelar'),
       id && el('button', { type: 'button', className: 'perigo', onclick: seguro(async () => {
         if (!confirm(`Excluir "${texto.titulo}" da biblioteca? Os termos marcados continuam salvos.`)) return;
@@ -100,7 +106,8 @@ export async function mostrarEdicao(tela, id, parte) {
     botao.disabled = true;
     try {
       const novo = await salvarTexto({ id, titulo: titulo.value.trim(), idioma: idioma.value, conteudo: limpo,
-        traducao: faltaChegar ? undefined : limparTexto(traducao.value) });
+        traducao: faltaChegar ? undefined : limparTexto(traducao.value),
+        audio: audio.files[0] ?? (tirarAudio.checked ? null : undefined) });
       await guardar('ultimo-idioma', idioma.value);
       location.hash = `#/texto/${novo}`;
     } finally { botao.disabled = false; }
@@ -108,4 +115,5 @@ export async function mostrarEdicao(tela, id, parte) {
   comparar();
   tela.append(el('h1', {}, id ? 'Editar texto' : 'Adicionar texto'), formulario);
   if (parte === 'traducao') traducao.focus();
+  if (parte === 'audio') audio.focus();
 }

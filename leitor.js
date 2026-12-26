@@ -5,6 +5,7 @@ import { paragrafos, separar, fraseEm, termoSelecionado, acharExpressoes, semAce
 import { enderecoValido, linkDe } from './idiomas.js';
 import { falar, calar } from './voz.js';
 import { criarTocador } from './tocador.js';
+import { criarGravacao } from './gravacao.js';
 import { lembrar, guardar } from './memoria.js';
 
 const nivelDe = (idioma, chave) => termoDe(estado, idioma.id, chave)?.nivel ?? 0;
@@ -62,9 +63,13 @@ export async function mostrarLeitor(tela, id) {
     const topo = document.querySelector('header').getBoundingClientRect().bottom;
     const visivel = blocos.find((b) => b.no.getBoundingClientRect().bottom > topo + 20);
     tocador.tocar(Math.max(0, trechos.findIndex((t) => t.bloco === visivel)));
-  } }, 'Ouvir');
-  por(tela, el('div', { className: 'topo' }, el('h1', {}, texto.titulo), ouvir),
-    !texto.traducao && el('p', {}, el('a', { href: `#/editar/${id}/traducao` }, 'Adicionar tradução')),
+  } }, texto.audio ? 'Voz' : 'Ouvir');
+  const gravacao = texto.audio ? criarGravacao(texto, () => { tocador.pausar(); calar(); }) : null;
+  const tocarGravacao = gravacao && el('button', { id: 'tocar-gravacao', type: 'button', className: 'discreto', onclick: gravacao.abrir }, 'Gravação');
+  const faltam = [!texto.traducao && el('a', { href: `#/editar/${id}/traducao` }, 'Adicionar tradução'),
+    !texto.audio && el('a', { href: `#/editar/${id}/audio` }, 'Anexar MP3')].filter(Boolean);
+  por(tela, el('div', { className: 'topo' }, el('h1', {}, texto.titulo), el('div', { className: 'botoes' }, tocarGravacao, ouvir)),
+    faltam.length > 0 && el('p', { className: 'faltam' }, ...faltam),
     corpo, traduzido, alternar, marcar, painel);
 
   // Destaca a frase lida sem mexer nas cores das palavras.
@@ -88,7 +93,7 @@ export async function mostrarLeitor(tela, id) {
     const teto = document.querySelector('header').getBoundingClientRect().bottom;
     const chao = painel.hidden || innerWidth >= 1024 ? innerHeight : painel.getBoundingClientRect().top;
     if (top < teto || bottom > chao) scrollBy({ top: top - teto - 24, behavior: 'smooth' });
-  });
+  }, () => gravacao?.pausar());
 
   let expressoesAtuais = null;
   let salvarAberto = async () => {};
@@ -131,6 +136,7 @@ export async function mostrarLeitor(tela, id) {
   }
 
   async function abrirPainel(termo, bloco, expressao) {
+    gravacao?.pausar();
     tocador.pausar(); // olhar uma palavra interrompe a leitura; "Continuar" retoma
     await salvarAberto();
     const frase = fraseEm(bloco.texto, idioma, termo.ini, termo.fim);
@@ -222,6 +228,7 @@ export async function mostrarLeitor(tela, id) {
   }
 
   const falarSo = async (partes) => {
+    gravacao?.pausar();
     tocador.pausar();
     try { await falar(partes, idioma); } catch (e) { avisar(e.message, true); }
   };
@@ -296,6 +303,7 @@ export async function mostrarLeitor(tela, id) {
     atualizar,
     async fechar() {
       tocador.fechar();
+      gravacao?.fechar();
       calar();
       clearTimeout(relogio);
       removeEventListener('scroll', guardarPosicao);

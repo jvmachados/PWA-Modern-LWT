@@ -35,6 +35,15 @@ export async function gravar(raiz, caminho, conteudo) {
   return lido.assinatura;
 }
 
+// Gravações: arquivos grandes, abertos direto da pasta sem passar inteiros pela memória.
+export const abrirAudio = async (raiz, caminho) => (await arquivoEm(raiz, caminho, false)).getFile();
+export async function gravarAudio(raiz, caminho, arquivo) {
+  const escrita = await (await arquivoEm(raiz, caminho, true)).createWritable();
+  await escrita.write(arquivo);
+  await escrita.close();
+  if ((await abrirAudio(raiz, caminho)).size !== arquivo.size) throw new Error(`A gravação ${caminho} não foi salva por inteiro.`);
+}
+
 // Lista os arquivos do app: caminho → assinatura (tamanho e data), para reler só o que mudou.
 export async function listar(raiz) {
   const achados = new Map();

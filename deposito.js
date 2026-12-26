@@ -1,7 +1,8 @@
 // Guarda as alterações e troca dados com a pasta. Regra de ouro: cada aparelho só grava
 // em alteracoes/<seu nome>/. Textos nunca são regravados: editar cria um arquivo novo.
 import * as disco from './pasta.js';
-import { lembrar, guardar, todosArquivos, mudarArquivo, apagarArquivo } from './memoria.js';
+import { lembrar, guardar, todosArquivos, mudarArquivo, apagarArquivo,
+  guardarAudio, pegarAudio, apagarAudio, audiosPendentes } from './memoria.js';
 import { montar, aplicar, unir, linhasValidas, novoEstado, proximaHora } from './estado.js';
 
 export let estado = novoEstado();
@@ -52,15 +53,18 @@ export async function registrar(alvo, campos) {
 const apelido = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'texto';
 
+const novoCaminho = (pasta, idioma, titulo, final) =>
+  `${pasta}/${apelido(estado.idiomas.get(idioma).campos.nome)}/${apelido(titulo)}-${novoId(6)}${final}`;
+
 async function criarArquivo(idioma, titulo, final, conteudo) {
-  const caminho = `textos/${apelido(estado.idiomas.get(idioma).campos.nome)}/${apelido(titulo)}-${novoId(6)}${final}`;
+  const caminho = novoCaminho('textos', idioma, titulo, final);
   await mudarArquivo(caminho, () => ({ conteudo, pendente: true }));
   return caminho;
 }
 
 // Sem id, cria um texto; com id, grava só o que mudou.
-// traducao: undefined deixa como está; vazia remove.
-export async function salvarTexto({ id, titulo, idioma, conteudo, traducao }) {
+// traducao e audio: undefined deixa como está; vazio ou null remove.
+export async function salvarTexto({ id, titulo, idioma, conteudo, traducao, audio }) {
   const atual = id ? estado.textos.get(id).campos : {};
   const campos = {};
   if (titulo !== atual.titulo) campos.titulo = titulo;
@@ -71,6 +75,13 @@ export async function salvarTexto({ id, titulo, idioma, conteudo, traducao }) {
   if (traducao !== undefined && traducao !== (await traducaoDe(atual) ?? '')) {
     campos.traducao = traducao ? await criarArquivo(idioma, titulo, '.pt.txt', traducao) : null;
   }
+  if (audio) {
+    const final = audio.name.match(/\.(mp3|m4a|ogg|opus|wav)$/i)?.[0].toLowerCase();
+    if (!final) throw new Error('Escolha um arquivo de áudio .mp3, .m4a, .ogg, .opus ou .wav.');
+    const arquivo = novoCaminho('audios', idioma, titulo, final);
+    await guardarAudio(arquivo, audio);
+    campos.audio = { arquivo, nome: audio.name, tamanho: audio.size };
+  } else if (audio === null && atual.audio) campos.audio = null;
   const texto = id ?? novoId(12);
   if (Object.keys(campos).length) await registrar({ tipo: 'texto', texto }, campos);
   return texto;
@@ -79,6 +90,25 @@ export async function salvarTexto({ id, titulo, idioma, conteudo, traducao }) {
 // null: o registro já chegou, mas o arquivo do texto ainda não.
 export const conteudoDe = async (texto) => (await todosArquivos()).get(texto.arquivo)?.conteudo ?? null;
 export const traducaoDe = async (texto) => (await todosArquivos()).get(texto.traducao)?.conteudo ?? null;
+
+// Abre a gravação: da cópia temporária, se ainda não foi para a pasta, ou direto da pasta.
+export async function audioDe({ arquivo, tamanho }) {
+  const local = await pegarAudio(arquivo);
+  if (local) return local;
+  const raiz = await lembrar('pasta');
+  if (!raiz) throw new Error('A gravação fica na sua pasta. Escolha a pasta para ouvi-la.');
+  if (await disco.permissao(raiz) !== 'granted') {
+    if (await disco.pedirPermissao(raiz) !== 'granted') throw new Error('Permita o acesso à pasta para ouvir a gravação.');
+    dispatchEvent(new Event('alterado')); // aproveita a permissão para pôr a pasta em dia
+  }
+  let achado;
+  try { achado = await disco.abrirAudio(raiz, arquivo); } catch (e) {
+    if (e.name !== 'NotFoundError') throw e;
+    throw new Error(`A gravação não está na pasta. Talvez ainda não tenha chegado pela sincronização (${arquivo}).`);
+  }
+  if (achado.size !== tamanho) throw new Error('A gravação ainda está chegando pela sincronização. Tente daqui a pouco.');
+  return achado;
+}
 
 // Troca dados com a pasta. Devolve true se chegou algo novo de fora.
 export const sincronizar = (raiz) => navigator.locks.request('leitor-pasta', async () => {
@@ -120,6 +150,10 @@ export const sincronizar = (raiz) => navigator.locks.request('leitor-pasta', asy
     const assinatura = await disco.gravar(raiz, caminho, conteudo);
     // Se algo mudou durante a gravação, continua pendente para a próxima vez.
     await mudarArquivo(caminho, (r) => ({ ...r, assinatura, pendente: r.conteudo !== conteudo }));
+  }
+  for (const caminho of await audiosPendentes()) {
+    await disco.gravarAudio(raiz, caminho, await pegarAudio(caminho));
+    await apagarAudio(caminho); // só depois de conferir a cópia da pasta
   }
   if (novidade) await recarregar();
   return novidade;

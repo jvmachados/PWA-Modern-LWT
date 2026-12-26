@@ -1,10 +1,10 @@
 // Memória do navegador (IndexedDB). "memoria" guarda a pasta escolhida, o nome do aparelho e
-// preferências locais. "arquivos" é uma cópia dos dados, para ler e editar sem depender da pasta.
+// preferências locais. "audios" guarda gravações só até irem para a pasta. "arquivos" é uma cópia dos dados, para ler e editar sem depender da pasta.
 
 const abrir = () => new Promise((ok, falha) => {
-  const pedido = indexedDB.open('leitor', 2);
+  const pedido = indexedDB.open('leitor', 3);
   pedido.onupgradeneeded = () => {
-    for (const nome of ['memoria', 'arquivos']) {
+    for (const nome of ['memoria', 'arquivos', 'audios']) {
       if (!pedido.result.objectStoreNames.contains(nome)) pedido.result.createObjectStore(nome);
     }
   };
@@ -46,3 +46,8 @@ export const mudarArquivo = (caminho, mudar) => usar('arquivos', 'readwrite', (a
   };
 });
 export const apagarArquivo = (caminho) => usar('arquivos', 'readwrite', (a) => a.delete(caminho));
+
+export const guardarAudio = (caminho, arquivo) => usar('audios', 'readwrite', (a) => a.put(arquivo, caminho));
+export const pegarAudio = (caminho) => usar('audios', 'readonly', (a) => a.get(caminho));
+export const apagarAudio = (caminho) => usar('audios', 'readwrite', (a) => a.delete(caminho));
+export const audiosPendentes = () => usar('audios', 'readonly', (a) => a.getAllKeys());
